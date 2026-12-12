@@ -3,6 +3,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 
+const authRoutes = require("./routes/authRoutes");
+
 const app = express();
 
 // ─── Middleware ───────────────────────────────────────────────
@@ -18,6 +20,8 @@ app.use(express.json({ limit: "2mb" }));
 app.get("/", (req, res) => {
   res.json({ status: "ok", message: "ApplyDraft API Running" });
 });
+
+app.use("/api/auth", authRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────
 app.use((req, res) => {
