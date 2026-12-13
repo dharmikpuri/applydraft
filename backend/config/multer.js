@@ -59,4 +59,52 @@ const uploadResume = (req, res, next) => {
   });
 };
 
-module.exports = { uploadResume, BACKEND_ROOT, RESUME_DIR };
+// ─── Job post screenshots ─────────────────────────────────────
+// Kept in memory only: the image is OCR'd from the buffer and never written to disk
+const MAX_JOB_POST_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+const JOB_POST_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const JOB_POST_IMAGE_ERROR = "Only PNG, JPG or WEBP images are allowed";
+
+const jobPostImageUpload = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => {
+    if (!JOB_POST_IMAGE_TYPES.includes(file.mimetype)) {
+      const error = new Error(JOB_POST_IMAGE_ERROR);
+      error.status = 400;
+      return cb(error);
+    }
+    cb(null, true);
+  },
+  // Only the single file part is accepted, as with the resume upload
+  limits: { fileSize: MAX_JOB_POST_IMAGE_SIZE, files: 1, fields: 0, parts: 1 },
+});
+
+// Multer skips non-multipart requests, so pasted-text JSON passes straight through
+const uploadJobPostImage = (req, res, next) => {
+  jobPostImageUpload.single("image")(req, res, (err) => {
+    if (!err) return next();
+
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File too large. Maximum size is 5 MB"
+          : `Upload error: ${err.message}`;
+
+      return res.status(400).json({ success: false, message });
+    }
+
+    if (err.status === 400) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+
+    next(err);
+  });
+};
+
+module.exports = {
+  uploadResume,
+  uploadJobPostImage,
+  JOB_POST_IMAGE_ERROR,
+  BACKEND_ROOT,
+  RESUME_DIR,
+};
