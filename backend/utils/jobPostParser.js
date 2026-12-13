@@ -55,12 +55,18 @@ const NOT_A_COMPANY = new Set([
 const NOT_A_ROLE = new Set(["now", "immediately", "urgently", "urgent", "!", "us"]);
 
 // A run of up to five capitalised words, e.g. "Acme Labs" or "Smith & Sons Pvt. Ltd."
+//
+// Every regex below runs on untrusted text (up to 20,000 chars) on the event loop, so
+// none may backtrack quadratically: a repeated run like [ \t]+ or [\w]+ that is not
+// anchored by a literal gets a lookbehind so it can only start at the beginning of
+// the run, and adjacent optional runs of the same characters are merged into one.
+// tests/jobPostParserPerf.test.js holds the adversarial inputs.
 const NAME = String.raw`[A-Z0-9][\w&.'-]*(?:[ \t]+(?:&[ \t]+)?[A-Z0-9][\w&.'-]*){0,4}`;
 
 const COMPANY_LABEL = /^[ \t]*(?:company(?:[ \t]+name)?|organi[sz]ation|employer|client)[ \t]*[:\-–][ \t]*(.+)$/im;
 const COMPANY_PHRASES = [
   new RegExp(String.raw`\bJoin[ \t]+(?:us[ \t]+at[ \t]+)?(${NAME})`),
-  new RegExp(String.raw`(${NAME})[ \t]+is[ \t]+(?:now[ \t]+)?hiring\b`),
+  new RegExp(String.raw`(?<![\w&.'-])(${NAME})[ \t]+is[ \t]+(?:now[ \t]+)?hiring\b`),
   // No "i" flag: NAME must stay capitalised so "at a startup" is not picked up
   new RegExp(
     String.raw`\b(?:[Hh]iring|[Oo]pening|[Rr]ole|[Pp]osition|[Oo]pportunity|[Vv]acancy|[Jj]ob)s?\b[^\n]{0,60}?\b[Aa]t[ \t]+(${NAME})`
@@ -69,25 +75,34 @@ const COMPANY_PHRASES = [
 
 const ROLE_LABEL = /^[ \t]*(?:job[ \t]+title|job[ \t]+role|role|position|designation|opening|title)[ \t]*[:\-–][ \t]*(.+)$/im;
 const ROLE_PHRASES = [
-  /\bhiring(?![ \t]+(?:manager|process|team|partner)s?\b)[ \t]*:?[ \t]*(?:for[ \t]+)?(?:an?[ \t]+|the[ \t]+)?(?:position[ \t]+of[ \t]+)?([^\n.,!;:()|]{2,})/i,
+  /\bhiring(?![ \t]+(?:manager|process|team|partner)s?\b)[ \t:]*(?:for[ \t]+)?(?:an?[ \t]+|the[ \t]+)?(?:position[ \t]+of[ \t]+)?([^\n.,!;:()|]{2,})/i,
   /\blooking[ \t]+for[ \t]+(?:an?[ \t]+|the[ \t]+)?([^\n.,!;:()|]{2,})/i,
   // "WE ARE HIRING" on one line, the role on the next
-  /\bhiring[ \t]*[!:]*[ \t]*\n[ \t]*([^\n]{2,})/i,
+  /\bhiring[ \t!:]*\n[ \t]*([^\n]{2,})/i,
 ];
 
 // Words that end a role phrase: "Backend Developer at Acme" → "Backend Developer"
-const ROLE_TAIL = /[ \t]+(?:at|in|with|for|to|who|from|on|based)[ \t]+.*$/i;
+const ROLE_TAIL = /(?<![ \t])[ \t]+(?:at|in|with|for|to|who|from|on|based)[ \t]+.*$/i;
+
+// Characters trimmed off the ends of an extracted value
+const LEADING_JUNK = new Set([..." \t\n-–•*·\"'“”"]);
+const TRAILING_JUNK = new Set([..." \t\n.,;:!|-–\"'“”"]);
+
+// Plain loops rather than /[...]+$/, which backtracks quadratically on a long run
+const trimJunk = (value) => {
+  let start = 0;
+  let end = value.length;
+  while (start < end && LEADING_JUNK.has(value[start])) start++;
+  while (end > start && TRAILING_JUNK.has(value[end - 1])) end--;
+  return value.slice(start, end);
+};
 
 const normaliseText = (text) => String(text || "").replace(/\r\n?/g, "\n");
 
 const cleanValue = (value) => {
   if (typeof value !== "string") return null;
 
-  const cleaned = value
-    .replace(/\s+/g, " ")
-    .replace(/^[\s\-–•*·"'“”]+/, "")
-    .replace(/[\s.,;:!|\-–"'“”]+$/, "")
-    .trim();
+  const cleaned = trimJunk(value.replace(/\s+/g, " "));
 
   if (!cleaned) return null;
   return cleaned.length > MAX_FIELD_LENGTH
@@ -120,27 +135,110 @@ const detectImageType = (buffer) => {
   return null;
 };
 
+// ─── Image dimensions ─────────────────────────────────────────
+// JPEG start-of-frame markers (C4, C8 and CC are not frames)
+const JPEG_SOF_MARKERS = new Set([
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+]);
+
+const readJpegSize = (buffer) => {
+  let offset = 2;
+  while (offset + 4 <= buffer.length) {
+    if (buffer[offset] !== 0xff) return null;
+    const marker = buffer[offset + 1];
+
+    // Fill bytes and markers without a length field
+    if (marker === 0xff) {
+      offset += 1;
+      continue;
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      offset += 2;
+      continue;
+    }
+
+    if (JPEG_SOF_MARKERS.has(marker)) {
+      if (offset + 9 > buffer.length) return null;
+      return {
+        height: buffer.readUInt16BE(offset + 5),
+        width: buffer.readUInt16BE(offset + 7),
+      };
+    }
+
+    const length = buffer.readUInt16BE(offset + 2);
+    if (length < 2) return null;
+    offset += 2 + length;
+  }
+  return null;
+};
+
+const readWebpSize = (buffer) => {
+  if (buffer.length < 30) return null;
+  const chunk = buffer.toString("latin1", 12, 16);
+
+  if (chunk === "VP8 ") {
+    // Lossy: start code 9D 01 2A, then 14-bit width and height
+    if (buffer[23] !== 0x9d || buffer[24] !== 0x01 || buffer[25] !== 0x2a) return null;
+    return {
+      width: buffer.readUInt16LE(26) & 0x3fff,
+      height: buffer.readUInt16LE(28) & 0x3fff,
+    };
+  }
+
+  if (chunk === "VP8L") {
+    // Lossless: signature 0x2F, then width-1 and height-1 packed in 14 bits each
+    if (buffer[20] !== 0x2f) return null;
+    const b = buffer;
+    return {
+      width: 1 + (b[21] | ((b[22] & 0x3f) << 8)),
+      height: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)),
+    };
+  }
+
+  if (chunk === "VP8X") {
+    // Extended: 24-bit width-1 and height-1
+    return {
+      width: 1 + buffer.readUIntLE(24, 3),
+      height: 1 + buffer.readUIntLE(27, 3),
+    };
+  }
+
+  return null;
+};
+
+// Width and height from the image header, without decoding it; null if unreadable.
+// Lets us refuse decompression bombs (a small file declaring a huge image) before OCR.
+const readImageSize = (buffer, type) => {
+  if (!Buffer.isBuffer(buffer)) return null;
+
+  if (type === "image/png") {
+    // IHDR is always the first chunk: width and height at bytes 16 and 20
+    if (buffer.length < 24 || buffer.toString("latin1", 12, 16) !== "IHDR") return null;
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+  }
+  if (type === "image/jpeg") return readJpegSize(buffer);
+  if (type === "image/webp") return readWebpSize(buffer);
+  return null;
+};
+
 // ─── Emails ───────────────────────────────────────────────────
 // Undoes the usual OCR / anti-spam mangling: "hr @ acme . com", "hr[at]acme[dot]com"
 const normaliseEmailText = (text) => {
-  let result = text
-    .replace(/[ \t]*[[(][ \t]*at[ \t]*[\])][ \t]*/gi, "@")
-    .replace(/[ \t]*[[(][ \t]*dot[ \t]*[\])][ \t]*/gi, ".")
+  const result = text
+    .replace(/(?<![ \t])[ \t]*[[(][ \t]*at[ \t]*[\])][ \t]*/gi, "@")
+    .replace(/(?<![ \t])[ \t]*[[(][ \t]*dot[ \t]*[\])][ \t]*/gi, ".")
     .replace(/([\w.+-])[ \t]*@[ \t]*([\w-])/g, "$1@$2");
 
   // Close spaced-out dots ("acme . com"), only inside the domain part after an "@".
   // A space is required before the dot so "acme.com. Questions" stays two words.
-  const spacedDot = /(@[\w-]+(?:\.[\w-]+)*)[ \t]+\.[ \t]*([a-z]{2,})\b/gi;
-  let previous;
-  do {
-    previous = result;
-    result = result.replace(spacedDot, "$1.$2");
-  } while (result !== previous);
-
-  return result;
+  // One pass: the whole domain run is matched, then its spaced dots are closed.
+  return result.replace(
+    /@[\w-]+(?:[ \t]+\.[ \t]*[a-z]{2,}\b|\.[\w-]+)*/gi,
+    (domain) => domain.replace(/[ \t]+\.[ \t]*/g, ".")
+  );
 };
 
-const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+const EMAIL = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
 
 // All distinct emails, lowercased, in the order they first appear
 const extractEmails = (text) => {
@@ -178,7 +276,7 @@ const cutAtSentenceEnd = (value) => {
 
 // Cuts "Acme Labs - Bangalore" / "Acme | Remote" / "Acme, India" down to "Acme Labs"
 const trimCompany = (value) =>
-  cleanValue(cutAtSentenceEnd(String(value).split(/[ \t]+[-–|][ \t]+|[|,(]/)[0]));
+  cleanValue(cutAtSentenceEnd(String(value).split(/(?<![ \t])[ \t]+[-–|][ \t]+|[|,(]/)[0]));
 
 const extractCompanyName = (text) => {
   const source = normaliseText(text);
@@ -229,7 +327,9 @@ const extractJobRole = (text) => {
 
   const labelled = source.match(ROLE_LABEL);
   if (labelled) {
-    const role = cleanValue(labelled[1].split(/[ \t]*[|–(][ \t]*|[ \t]+-[ \t]+/)[0]);
+    const role = cleanValue(
+      labelled[1].split(/(?<![ \t])[ \t]*[|–(][ \t]*|(?<![ \t])[ \t]+-[ \t]+/)[0]
+    );
     if (isUsableRole(role)) return role;
   }
 
@@ -274,6 +374,7 @@ const parseJobPost = (text) => {
 
 module.exports = {
   detectImageType,
+  readImageSize,
   extractEmails,
   extractCompanyName,
   companyFromEmailDomain,

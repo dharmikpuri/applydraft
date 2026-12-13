@@ -140,6 +140,36 @@ describe("upload + controller chain", () => {
     assert.equal((await res.json()).message, "File too large. Maximum size is 5 MB");
   });
 
+  it("rejects a PNG declaring huge dimensions (decompression bomb) before OCR", async () => {
+    const header = Buffer.alloc(33);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(header);
+    header.writeUInt32BE(13, 8);
+    header.write("IHDR", 12, "latin1");
+    header.writeUInt32BE(20000, 16);
+    header.writeUInt32BE(20000, 20);
+
+    const form = new FormData();
+    form.append("image", new Blob([header], { type: "image/png" }), "bomb.png");
+    const res = await postForm(form);
+    assert.equal(res.status, 400);
+    assert.equal(
+      (await res.json()).message,
+      "Image dimensions too large. Maximum is 16 megapixels"
+    );
+  });
+
+  it("rejects a PNG signature followed by junk before OCR", async () => {
+    const junk = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from("garbage garbage garbage"),
+    ]);
+    const form = new FormData();
+    form.append("image", new Blob([junk], { type: "image/png" }), "junk.png");
+    const res = await postForm(form);
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).message, "The image could not be read");
+  });
+
   it("rejects extra multipart parts", async () => {
     const form = new FormData();
     form.append("text", "hr@acme.com");

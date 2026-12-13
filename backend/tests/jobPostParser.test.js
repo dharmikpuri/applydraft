@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   detectImageType,
+  readImageSize,
   extractEmails,
   extractCompanyName,
   companyFromEmailDomain,
@@ -46,6 +47,98 @@ describe("detectImageType", () => {
     assert.equal(detectImageType(Buffer.alloc(0)), null);
     assert.equal(detectImageType("not a buffer"), null);
     assert.equal(detectImageType(undefined), null);
+  });
+});
+
+// Minimal headers: enough bytes for the size to be read, nothing more
+const pngHeader = (width, height) => {
+  const buf = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf);
+  buf.writeUInt32BE(13, 8);
+  buf.write("IHDR", 12, "latin1");
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+};
+
+const jpegHeader = (width, height) =>
+  Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    // APP0 segment (length 16) that must be skipped
+    Buffer.from([0xff, 0xe0, 0x00, 0x10]),
+    Buffer.alloc(14),
+    // SOF0: length 17, precision 8, height, width
+    Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08]),
+    Buffer.from([height >> 8, height & 0xff, width >> 8, width & 0xff]),
+    Buffer.alloc(10),
+  ]);
+
+const webpHeader = (chunk, body) => {
+  const buf = Buffer.alloc(40);
+  buf.write("RIFF", 0, "latin1");
+  buf.write("WEBP", 8, "latin1");
+  buf.write(chunk, 12, "latin1");
+  Buffer.from(body).copy(buf, 20);
+  return buf;
+};
+
+describe("readImageSize", () => {
+  it("reads PNG IHDR", () => {
+    assert.deepEqual(readImageSize(pngHeader(1080, 2400), "image/png"), {
+      width: 1080,
+      height: 2400,
+    });
+  });
+
+  it("reads a decompression-bomb PNG's declared size", () => {
+    assert.deepEqual(readImageSize(pngHeader(50000, 50000), "image/png"), {
+      width: 50000,
+      height: 50000,
+    });
+  });
+
+  it("reads JPEG SOF after skipping other segments", () => {
+    assert.deepEqual(readImageSize(jpegHeader(1920, 1080), "image/jpeg"), {
+      width: 1920,
+      height: 1080,
+    });
+  });
+
+  it("reads lossy WEBP (VP8)", () => {
+    // frame tag (3 bytes), start code, width 800, height 600
+    const body = [0, 0, 0, 0x9d, 0x01, 0x2a, 800 & 0xff, 800 >> 8, 600 & 0xff, 600 >> 8];
+    assert.deepEqual(readImageSize(webpHeader("VP8 ", body), "image/webp"), {
+      width: 800,
+      height: 600,
+    });
+  });
+
+  it("reads lossless WEBP (VP8L)", () => {
+    // width-1 = 99, height-1 = 49 packed into 14-bit fields
+    const w = 99;
+    const h = 49;
+    const body = [0x2f, w & 0xff, ((w >> 8) & 0x3f) | ((h & 0x03) << 6), (h >> 2) & 0xff, (h >> 10) & 0x0f];
+    assert.deepEqual(readImageSize(webpHeader("VP8L", body), "image/webp"), {
+      width: 100,
+      height: 50,
+    });
+  });
+
+  it("reads extended WEBP (VP8X)", () => {
+    // 4 flag bytes, then 24-bit width-1 (2999) and height-1 (1999)
+    const body = [0, 0, 0, 0, 0xb7, 0x0b, 0x00, 0xcf, 0x07, 0x00];
+    assert.deepEqual(readImageSize(webpHeader("VP8X", body), "image/webp"), {
+      width: 3000,
+      height: 2000,
+    });
+  });
+
+  it("returns null for truncated or junk data", () => {
+    const pngSignatureOnly = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]);
+    assert.equal(readImageSize(pngSignatureOnly, "image/png"), null);
+    assert.equal(readImageSize(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]), "image/jpeg"), null);
+    assert.equal(readImageSize(webpHeader("JUNK", []), "image/webp"), null);
+    assert.equal(readImageSize("nope", "image/png"), null);
   });
 });
 
