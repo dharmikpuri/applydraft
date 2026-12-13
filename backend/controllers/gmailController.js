@@ -16,23 +16,66 @@ const clientUrl = () =>
 
 const profileRedirect = (outcome) => `${clientUrl()}/profile?gmail=${outcome}`;
 
-// Signed, short-lived, and names the user who started the flow
-const createState = (userId) =>
-  jwt.sign({ nonce: crypto.randomBytes(16).toString("hex") }, process.env.JWT_SECRET, {
+// Binds the flow to the browser that started it. Without it, someone could send their own
+// consent link to a victim and get the victim's Gmail linked to the sender's account.
+const NONCE_COOKIE = "gmail_oauth_nonce";
+const NONCE_COOKIE_PATH = "/api/gmail/callback";
+const NONCE_TTL_MS = 10 * 60 * 1000;
+
+const nonceCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: String(process.env.GOOGLE_REDIRECT_URI || "").startsWith("https://"),
+  path: NONCE_COOKIE_PATH,
+});
+
+const hashNonce = (nonce) => crypto.createHash("sha256").update(nonce).digest("hex");
+
+// Reads one cookie without adding cookie-parser
+const readCookie = (req, name) => {
+  for (const pair of String(req.headers.cookie || "").split(";")) {
+    const index = pair.indexOf("=");
+    if (index === -1) continue;
+    if (pair.slice(0, index).trim() === name) {
+      try {
+        return decodeURIComponent(pair.slice(index + 1).trim());
+      } catch (error) {
+        return null;
+      }
+    }
+  }
+  return null;
+};
+
+// Signed, short-lived, names the user who started the flow, and carries a hash of the
+// nonce that goes to that browser as an HttpOnly cookie
+const createState = (userId) => {
+  const nonce = crypto.randomBytes(32).toString("hex");
+  const state = jwt.sign({ nh: hashNonce(nonce) }, process.env.JWT_SECRET, {
     algorithm: STATE_ALGORITHM,
     audience: STATE_AUDIENCE,
     subject: String(userId),
     expiresIn: STATE_TTL,
   });
+  return { state, nonce };
+};
 
-// Returns the user id from a valid state, or null
-const readState = (state) => {
+// Returns the user id when the state is valid and matches this browser's nonce, else null
+const readState = (state, nonce) => {
   if (typeof state !== "string" || !state) return null;
+  if (typeof nonce !== "string" || !nonce) return null;
   try {
     const decoded = jwt.verify(state, process.env.JWT_SECRET, {
       algorithms: [STATE_ALGORITHM],
       audience: STATE_AUDIENCE,
     });
+    if (typeof decoded.nh !== "string") return null;
+
+    const expected = Buffer.from(decoded.nh, "hex");
+    const actual = Buffer.from(hashNonce(nonce), "hex");
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+      return null;
+    }
     return mongoose.isValidObjectId(decoded.sub) ? decoded.sub : null;
   } catch (error) {
     return null;
@@ -47,7 +90,7 @@ const getStoredRefreshToken = async (userId) => {
   if (!stored) return null;
 
   try {
-    return tokenCrypto.decrypt(stored);
+    return tokenCrypto.decrypt(stored, String(userId));
   } catch (error) {
     if (error instanceof tokenCrypto.TokenCryptoError) {
       console.error("Gmail Token Error:", error.message);
@@ -73,10 +116,15 @@ const connectGmail = async (req, res) => {
       return notConfigured(res);
     }
 
+    const { state, nonce } = createState(req.user._id);
+
+    // The browser must keep this cookie for the callback, so the frontend calls
+    // /connect with credentials: "include"
+    res.cookie(NONCE_COOKIE, nonce, { ...nonceCookieOptions(), maxAge: NONCE_TTL_MS });
     res.status(200).json({
       success: true,
       message: "Gmail consent URL created",
-      url: gmail.buildConsentUrl(createState(req.user._id)),
+      url: gmail.buildConsentUrl(state),
     });
   } catch (error) {
     console.error("ConnectGmail Error:", error.message);
@@ -93,9 +141,13 @@ const gmailCallback = async (req, res) => {
   try {
     const { code, state, error } = req.query;
 
-    const userId = readState(state);
+    // One use only: the nonce cookie is cleared whatever happens next
+    const nonce = readCookie(req, NONCE_COOKIE);
+    res.clearCookie(NONCE_COOKIE, nonceCookieOptions());
+
+    const userId = readState(state, nonce);
     if (!userId) {
-      console.error("GmailCallback Error: invalid or expired state");
+      console.error("GmailCallback Error: invalid or expired state, or not the browser that started it");
       return res.redirect(profileRedirect("error"));
     }
 
@@ -121,7 +173,7 @@ const gmailCallback = async (req, res) => {
       { _id: userId },
       {
         $set: {
-          "gmail.refreshToken": tokenCrypto.encrypt(refreshToken),
+          "gmail.refreshToken": tokenCrypto.encrypt(refreshToken, String(userId)),
           "gmail.connectedAt": new Date(),
         },
       }
@@ -194,4 +246,5 @@ module.exports = {
   createState,
   readState,
   STATE_AUDIENCE,
+  NONCE_COOKIE,
 };

@@ -24,20 +24,32 @@ const getKey = () => {
 
 const isKeyConfigured = () => KEY_PATTERN.test(process.env.TOKEN_ENCRYPTION_KEY || "");
 
+// `context` (the owner's user id) is authenticated but not stored, so a value copied onto
+// another user won't decrypt
+const contextBytes = (context) => {
+  if (typeof context !== "string" || !context) {
+    throw new TokenCryptoError("Encryption context is required");
+  }
+  return Buffer.from(context, "utf8");
+};
+
 // Returns "iv:authTag:ciphertext", each part base64; a fresh IV every time
-const encrypt = (plainText) => {
+const encrypt = (plainText, context) => {
+  const aad = contextBytes(context);
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv(ALGORITHM, getKey(), iv, {
     authTagLength: TAG_LENGTH,
   });
+  cipher.setAAD(aad);
   const cipherText = Buffer.concat([cipher.update(String(plainText), "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv, tag, cipherText].map((part) => part.toString("base64")).join(":");
 };
 
-// Throws TokenCryptoError if the value was tampered with or the key changed
-const decrypt = (stored) => {
+// Throws TokenCryptoError if the value was tampered with, the key changed, or the context differs
+const decrypt = (stored, context) => {
   const key = getKey();
+  const aad = contextBytes(context);
   const parts = typeof stored === "string" ? stored.split(":") : [];
   if (parts.length !== 3) {
     throw new TokenCryptoError("Encrypted token is malformed");
@@ -52,6 +64,7 @@ const decrypt = (stored) => {
     const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, {
       authTagLength: TAG_LENGTH,
     });
+    decipher.setAAD(aad);
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(cipherText), decipher.final()]).toString("utf8");
   } catch (error) {
