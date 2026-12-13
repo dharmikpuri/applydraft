@@ -43,9 +43,19 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error("Error:", err.message);
 
-  res.status(err.status || 500).json({
+  const status = err.status || err.statusCode || 500;
+
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON in request body",
+    });
+  }
+
+  // 4xx errors (e.g. bad JSON) are safe to show; never leak internals on a 500
+  res.status(status).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message: status < 500 ? err.message : "Server error",
   });
 });
 
