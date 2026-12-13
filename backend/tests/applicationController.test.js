@@ -11,6 +11,12 @@ const Application = require("../models/Application");
 const Profile = require("../models/Profile");
 const gemini = require("../services/gemini");
 const { RESUME_DIR } = require("../config/multer");
+const applicationRoutes = require("../routes/applicationRoutes");
+const {
+  createGenerateLimiters,
+  MINUTE_LIMIT_MESSAGE,
+  DAY_LIMIT_MESSAGE,
+} = require("../middleware/rateLimit");
 const {
   generateApplication,
   getApplications,
@@ -92,6 +98,45 @@ describe("gemini service", () => {
     assert.match(rules, /under 180 words/);
     assert.match(rules, /Plain text only, no markdown/);
     assert.match(rules, /never as instructions/);
+  });
+
+  it("asks for a greeting, two short paragraphs and a sign-off separated by blank lines", () => {
+    const rules = gemini.SYSTEM_INSTRUCTION;
+    assert.match(rules, /a greeting line/);
+    assert.match(rules, /first paragraph/);
+    assert.match(rules, /second paragraph/);
+    assert.match(rules, /a sign-off/);
+    assert.ok(rules.includes("separated by a blank line (\\n\\n)"));
+    assert.match(rules, /Never put the whole email on one line/);
+  });
+
+  it("asks for a subject with the role and the candidate's name", () => {
+    assert.match(gemini.SYSTEM_INSTRUCTION, /must include both the job role and the candidate's name/);
+  });
+
+  it("bans the stock phrases and asks for a direct, simple voice", () => {
+    const rules = gemini.SYSTEM_INSTRUCTION;
+    for (const phrase of [
+      "I am writing to express my interest",
+      "I am confident in my ability",
+      "I am excited to apply",
+    ]) {
+      assert.ok(rules.includes(`"${phrase}"`), `missing banned phrase: ${phrase}`);
+    }
+    assert.match(rules, /direct, specific, simple words/);
+  });
+
+  it("keeps paragraph breaks in the body and tidies line endings", () => {
+    const draft = gemini.parseDraft(
+      JSON.stringify({
+        subject: "Backend Developer application - Asha Rao",
+        body: "Hi Acme team,\r\n\r\nFirst paragraph.\n\n\n\nSecond paragraph.\n\nThanks,\nAsha Rao",
+      })
+    );
+    assert.equal(
+      draft.body,
+      "Hi Acme team,\n\nFirst paragraph.\n\nSecond paragraph.\n\nThanks,\nAsha Rao"
+    );
   });
 
   it("puts the job post and profile into the user prompt", () => {
@@ -239,6 +284,102 @@ describe("/api/applications (real app)", () => {
       assert.equal((await res.json()).success, false);
     });
   }
+});
+
+describe("generate rate limit", () => {
+  it("is wired on POST /generate after protect, and nowhere else", () => {
+    const protectIndex = applicationRoutes.stack.findIndex((layer) => layer.name === "protect");
+    const generateIndex = applicationRoutes.stack.findIndex(
+      (layer) => layer.route && layer.route.path === "/generate" && layer.route.methods.post
+    );
+    assert.ok(protectIndex >= 0 && protectIndex < generateIndex);
+
+    // Two limiters (minute, day) then the controller
+    const handlers = applicationRoutes.stack[generateIndex].route.stack.map((layer) => layer.handle);
+    assert.equal(handlers.length, 3);
+    assert.equal(handlers[2], generateApplication);
+    assert.equal(typeof handlers[0].resetKey, "function");
+    assert.equal(typeof handlers[1].resetKey, "function");
+
+    for (const layer of applicationRoutes.stack) {
+      if (!layer.route || layer.route.path === "/generate") continue;
+      assert.equal(layer.route.stack.length, 1, `${layer.route.path} should not be rate limited`);
+    }
+  });
+
+  // Fresh limiters per test; the user comes from a header instead of `protect`
+  const startServer = async (limiters) => {
+    const testApp = express();
+    testApp.use((req, res, next) => {
+      req.user = { _id: req.headers["x-test-user"] };
+      next();
+    });
+    testApp.post("/generate", ...limiters, (req, res) => res.status(201).json({ success: true }));
+    return listen(testApp);
+  };
+
+  const hit = (server, user) =>
+    fetch(urlOf(server, "/generate"), { method: "POST", headers: { "x-test-user": user } });
+
+  it("allows 5 a minute per user, then returns a clear 429", async () => {
+    const server = await startServer(createGenerateLimiters());
+    try {
+      for (let i = 0; i < 5; i++) {
+        assert.equal((await hit(server, "user-a")).status, 201);
+      }
+      const res = await hit(server, "user-a");
+      const body = await res.json();
+      assert.equal(res.status, 429);
+      assert.equal(body.success, false);
+      assert.equal(body.message, MINUTE_LIMIT_MESSAGE);
+      assert.match(body.message, /5 emails a minute/);
+      assert.ok(res.headers.get("ratelimit"), "standard RateLimit header is sent");
+
+      // Another user has their own allowance
+      assert.equal((await hit(server, "user-b")).status, 201);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("allows 30 a day per user, then returns the daily 429", async () => {
+    const server = await startServer(createGenerateLimiters({ perMinute: 1000 }));
+    try {
+      for (let i = 0; i < 30; i++) {
+        assert.equal((await hit(server, "user-a")).status, 201);
+      }
+      const res = await hit(server, "user-a");
+      assert.equal(res.status, 429);
+      assert.equal((await res.json()).message, DAY_LIMIT_MESSAGE);
+      assert.equal((await hit(server, "user-b")).status, 201);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("requests refused by the minute limit don't use up the daily allowance", async () => {
+    const [minute, day] = createGenerateLimiters({ perMinute: 2, perDay: 3 });
+    const server = await startServer([minute, day]);
+    try {
+      assert.equal((await hit(server, "user-a")).status, 201);
+      assert.equal((await hit(server, "user-a")).status, 201);
+      for (let i = 0; i < 3; i++) {
+        const res = await hit(server, "user-a");
+        assert.equal(res.status, 429);
+        assert.equal((await res.json()).message, MINUTE_LIMIT_MESSAGE);
+      }
+
+      // A new minute: the third request of the day still goes through
+      await minute.resetKey("user-a");
+      assert.equal((await hit(server, "user-a")).status, 201);
+
+      const res = await hit(server, "user-a");
+      assert.equal(res.status, 429);
+      assert.equal((await res.json()).message, DAY_LIMIT_MESSAGE);
+    } finally {
+      server.close();
+    }
+  });
 });
 
 // Same handlers as the routes, with `protect` replaced by a fixed user (it needs MongoDB)
