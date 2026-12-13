@@ -7,6 +7,7 @@ const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const jobPostRoutes = require("./routes/jobPostRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
+const gmailRoutes = require("./routes/gmailRoutes");
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/job-posts", jobPostRoutes);
 app.use("/api/applications", applicationRoutes);
+app.use("/api/gmail", gmailRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────
 app.use((req, res) => {

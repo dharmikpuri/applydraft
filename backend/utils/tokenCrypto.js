@@ -22,6 +22,8 @@ const getKey = () => {
   return Buffer.from(hex, "hex");
 };
 
+const isKeyConfigured = () => KEY_PATTERN.test(process.env.TOKEN_ENCRYPTION_KEY || "");
+
 // Returns "iv:authTag:ciphertext", each part base64; a fresh IV every time
 const encrypt = (plainText) => {
   const iv = crypto.randomBytes(IV_LENGTH);
@@ -57,4 +59,4 @@ const decrypt = (stored) => {
   }
 };
 
-module.exports = { encrypt, decrypt, TokenCryptoError };
+module.exports = { encrypt, decrypt, isKeyConfigured, TokenCryptoError };
