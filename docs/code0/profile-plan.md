@@ -39,7 +39,10 @@ Files, in order:
      array of strings, trimmed, blanks removed, case-insensitive duplicates removed, max **20**;
      `bio` ≤ 1000 chars; `projects` is an array of objects each with a non-empty `name`. Each failure is
      a 400 with a specific message. Saves with `runValidators`, upsert.
-   - `uploadResume` — 400 "Please upload a PDF file" if no file. Stores `{ fileName: originalname,
+   - `uploadResume` — 400 "Please upload a PDF file" if no file. Then reads the first 4 bytes of the
+     saved file (`fs.promises.open` + `read`, not the whole file); if they are not `%PDF`, the file is
+     deleted from disk and the response is 400 "Only PDF files are allowed" (same message as the
+     mimetype check), and the profile is not touched. Otherwise stores `{ fileName: originalname,
      path: <relative path under backend>, uploadedAt: now }`, then deletes the previous file from disk
      (ignoring `ENOENT`). If the DB write fails, the just-uploaded file is deleted so no orphan is left.
    - `downloadResume` — 404 "No resume uploaded" if none; 404 "Resume file not found" if the record
@@ -50,10 +53,14 @@ Files, in order:
 
 5. **`backend/app.js`** — `require` and mount `app.use("/api/profile", profileRoutes)` after auth routes.
 
+## Decisions
+
+- `mimetype` comes from the client, so on its own a renamed non-PDF would pass. Asked and agreed: also
+  check the `%PDF` magic bytes after upload; on mismatch delete the file and return 400 "Only PDF files
+  are allowed".
+
 ## Risks
 
-- `mimetype` comes from the client, so a non-PDF renamed with a PDF content type would be accepted.
-  Checking the `%PDF` magic bytes would close that; not requested, so left out — say if you want it.
 - Files live on local disk; fine for development, not for multiple servers or ephemeral hosting.
 - After building, Security Reviewer checks the upload/download path handling.
 - Undo: delete the four new files and the two lines in `app.js`.
@@ -66,5 +73,6 @@ The backend has no test script, and a running server needs MongoDB, so:
 - By hand (server running, Bearer token from `/api/auth/login`): GET profile creates an empty one;
   PUT with a bad URL / 21 skills / 1001-char bio → 400; POST a PDF → 200 and file in
   `uploads/resumes`; POST again → old file removed; POST a `.png` → 400 "Only PDF files are allowed";
-  POST a > 2 MB PDF → 400 "File too large…"; GET resume downloads with the original name; any route
+  POST a text file renamed `.pdf` and sent as `application/pdf` → 400 "Only PDF files are allowed"
+  and no file left in `uploads/resumes`; POST a > 2 MB PDF → 400 "File too large…"; GET resume downloads with the original name; any route
   without a token → 401.
