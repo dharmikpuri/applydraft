@@ -21,6 +21,9 @@ const PAYLOADS = {
   "capitalised words": "Aa ".repeat(6666),
   "role label + spaces": `Position: x${" ".repeat(19987)}at`,
   "company label + spaces": `Company: x${" ".repeat(19988)}at`,
+  "hiring + separators": `hiring${" |".repeat(9997)}`,
+  "hiring + colons": `hiring${":".repeat(19994)}`,
+  "many hashtags": "#a ".repeat(6666),
 };
 
 describe("parseJobPost on adversarial input", () => {

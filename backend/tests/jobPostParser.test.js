@@ -222,6 +222,19 @@ describe("companyFromEmailDomain", () => {
     assert.equal(companyFromEmailDomain("hr@initech.com.au"), "Initech");
   });
 
+  it("drops legal-form suffixes (regression for 'Propertyflowltd')", () => {
+    assert.equal(companyFromEmailDomain("info@propertyflowltd.co.uk"), "Propertyflow");
+    assert.equal(companyFromEmailDomain("hr@acme-ltd.com"), "Acme");
+    assert.equal(companyFromEmailDomain("hr@initechinc.com"), "Initech");
+    assert.equal(companyFromEmailDomain("hr@globexllc.io"), "Globex");
+    assert.equal(companyFromEmailDomain("hr@acmepvt.in"), "Acme");
+    assert.equal(companyFromEmailDomain("hr@umbrella-limited.co.uk"), "Umbrella");
+  });
+
+  it("keeps short names that merely end in a suffix", () => {
+    assert.equal(companyFromEmailDomain("hr@zinc.com"), "Zinc");
+  });
+
   it("gives no guess for free-mail providers", () => {
     assert.equal(companyFromEmailDomain("someone@gmail.com"), null);
     assert.equal(companyFromEmailDomain("someone@yahoo.co.in"), null);
@@ -261,6 +274,45 @@ describe("extractJobRole", () => {
 
   it("ignores 'hiring manager' / 'hiring process'", () => {
     assert.equal(extractJobRole("The hiring manager will contact you."), null);
+  });
+
+  it("reads 'Hiring | X', 'Hiring: X' and 'Hiring - X'", () => {
+    assert.equal(extractJobRole("Hiring | Frontend Developer (ReactJS)"), "Frontend Developer");
+    assert.equal(extractJobRole("Hiring: Product Designer"), "Product Designer");
+    assert.equal(extractJobRole("Hiring - DevOps Engineer"), "DevOps Engineer");
+    assert.equal(extractJobRole("Hiring – QA Lead"), "QA Lead");
+  });
+
+  it("ignores hashtag lines (LinkedIn post, regression for '#React')", () => {
+    const post = [
+      "Hiring | Frontend Developer (ReactJS)",
+      "We build mapping software for landscapers.",
+      "#Hiring #React #FrontendJobs",
+    ].join("\n");
+    assert.equal(extractJobRole(post), "Frontend Developer");
+    assert.equal(extractJobRole("#Hiring #React\n#Remote"), null);
+    assert.equal(extractCompanyName("#Hiring #Acme\n#Remote"), null);
+  });
+
+  it("does not take 'again' as the role (regression for 'hiring again!')", () => {
+    assert.equal(
+      extractJobRole("Yes, we are hiring again!\nThis time, a full-stack engineer for our team"),
+      null
+    );
+  });
+
+  it("skips filler words after 'hiring' when a role follows", () => {
+    assert.equal(
+      extractJobRole("We are hiring again for a React Developer"),
+      "React Developer"
+    );
+    assert.equal(extractJobRole("Hiring now: Data Engineer"), "Data Engineer");
+  });
+
+  it("rejects filler words on their own", () => {
+    for (const word of ["now", "again", "soon", "for", "urgently"]) {
+      assert.equal(extractJobRole(`We are hiring ${word}!`), null, word);
+    }
   });
 
   it("returns null when there is no role", () => {

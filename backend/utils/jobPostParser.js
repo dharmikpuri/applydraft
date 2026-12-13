@@ -52,7 +52,25 @@ const NOT_A_COMPANY = new Set([
   "now",
 ]);
 
-const NOT_A_ROLE = new Set(["now", "immediately", "urgently", "urgent", "!", "us"]);
+// Words that follow "hiring" but are never the role: "we are hiring again!"
+const NOT_A_ROLE = new Set([
+  "now",
+  "again",
+  "soon",
+  "for",
+  "today",
+  "immediately",
+  "urgently",
+  "urgent",
+  "actively",
+  "still",
+  "too",
+  "!",
+  "us",
+]);
+
+// Legal-form suffixes glued onto a domain: "propertyflowltd" → "propertyflow"
+const COMPANY_SUFFIXES = ["limited", "gmbh", "pvt", "ltd", "inc", "llc", "llp", "plc"];
 
 // A run of up to five capitalised words, e.g. "Acme Labs" or "Smith & Sons Pvt. Ltd."
 //
@@ -75,7 +93,8 @@ const COMPANY_PHRASES = [
 
 const ROLE_LABEL = /^[ \t]*(?:job[ \t]+title|job[ \t]+role|role|position|designation|opening|title)[ \t]*[:\-–][ \t]*(.+)$/im;
 const ROLE_PHRASES = [
-  /\bhiring(?![ \t]+(?:manager|process|team|partner)s?\b)[ \t:]*(?:for[ \t]+)?(?:an?[ \t]+|the[ \t]+)?(?:position[ \t]+of[ \t]+)?([^\n.,!;:()|]{2,})/i,
+  // "Hiring: X", "Hiring | X", "Hiring - X", "hiring again for a X", "hiring a X"
+  /\bhiring(?![ \t]+(?:manager|process|team|partner)s?\b)[ \t:|\-–]*(?:(?:again|now|soon|urgently|immediately|actively)[ \t:|\-–]+)?(?:for[ \t]+)?(?:an?[ \t]+|the[ \t]+)?(?:position[ \t]+of[ \t]+)?([^\n.,!;:()|]{2,})/i,
   /\blooking[ \t]+for[ \t]+(?:an?[ \t]+|the[ \t]+)?([^\n.,!;:()|]{2,})/i,
   // "WE ARE HIRING" on one line, the role on the next
   /\bhiring[ \t!:]*\n[ \t]*([^\n]{2,})/i,
@@ -98,6 +117,16 @@ const trimJunk = (value) => {
 };
 
 const normaliseText = (text) => String(text || "").replace(/\r\n?/g, "\n");
+
+// A line made only of hashtags ("#Hiring #React #Remote")
+const HASHTAG_LINE = /^[ \t]*#[\w-]+(?:[ \t]+#[\w-]+)*[ \t]*$/;
+
+// Text for company/role matching: hashtag lines say nothing reliable about either
+const withoutHashtagLines = (text) =>
+  normaliseText(text)
+    .split("\n")
+    .filter((line) => !HASHTAG_LINE.test(line))
+    .join("\n");
 
 const cleanValue = (value) => {
   if (typeof value !== "string") return null;
@@ -259,7 +288,7 @@ const extractEmails = (text) => {
 
 // ─── Company ──────────────────────────────────────────────────
 const isUsableCompany = (name) =>
-  Boolean(name) && !NOT_A_COMPANY.has(name.toLowerCase());
+  Boolean(name) && !name.startsWith("#") && !NOT_A_COMPANY.has(name.toLowerCase());
 
 // Abbreviations whose dot does not end the name: "Acme Pvt. Ltd."
 const COMPANY_ABBREVIATION = /\b(?:pvt|ltd|inc|co|corp|bros|llc|llp|pte|plc)$/i;
@@ -279,7 +308,7 @@ const trimCompany = (value) =>
   cleanValue(cutAtSentenceEnd(String(value).split(/(?<![ \t])[ \t]+[-–|][ \t]+|[|,(]/)[0]));
 
 const extractCompanyName = (text) => {
-  const source = normaliseText(text);
+  const source = withoutHashtagLines(text);
 
   const labelled = source.match(COMPANY_LABEL);
   if (labelled) {
@@ -312,18 +341,29 @@ const companyFromEmailDomain = (email) => {
   const registrable = labels[labels.length - 1];
   if (!registrable || FREE_MAIL_PROVIDERS.has(registrable)) return null;
 
-  return registrable
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  const words = registrable.split(/[-_]+/).filter(Boolean);
+
+  // "acme-ltd" → "acme"; "propertyflowltd" → "propertyflow". At least 3 letters
+  // must remain, so a short name that merely ends in a suffix is left alone.
+  const last = words[words.length - 1];
+  if (words.length > 1 && COMPANY_SUFFIXES.includes(last)) {
+    words.pop();
+  } else {
+    const suffix = COMPANY_SUFFIXES.find(
+      (s) => last.endsWith(s) && last.length - s.length >= 3
+    );
+    if (suffix) words[words.length - 1] = last.slice(0, -suffix.length);
+  }
+
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 };
 
 // ─── Role ─────────────────────────────────────────────────────
-const isUsableRole = (role) => Boolean(role) && !NOT_A_ROLE.has(role.toLowerCase());
+const isUsableRole = (role) =>
+  Boolean(role) && !role.startsWith("#") && !NOT_A_ROLE.has(role.toLowerCase());
 
 const extractJobRole = (text) => {
-  const source = normaliseText(text);
+  const source = withoutHashtagLines(text);
 
   const labelled = source.match(ROLE_LABEL);
   if (labelled) {
