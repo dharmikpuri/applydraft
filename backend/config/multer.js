@@ -33,7 +33,8 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: MAX_RESUME_SIZE, files: 1 },
+  // Only the single file part is accepted — no text fields, so nothing large is buffered in memory
+  limits: { fileSize: MAX_RESUME_SIZE, files: 1, fields: 0, parts: 1 },
 });
 
 // Runs the upload and turns multer / file-type errors into 400 JSON responses
