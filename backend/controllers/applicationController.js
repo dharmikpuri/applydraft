@@ -9,6 +9,7 @@ const { BACKEND_ROOT, RESUME_DIR } = require("../config/multer");
 const MAX_TEXT_LENGTH = 20000;
 const MAX_SHORT_FIELD_LENGTH = 200;
 const MAX_EMAILS = 20;
+const MAX_RAW_EMAILS = 100;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_SUBJECT_LENGTH = 200;
 const MAX_BODY_LENGTH = 5000;
@@ -91,6 +92,11 @@ const buildJobPost = (body) => {
       !input.emails.every((email) => typeof email === "string")
     ) {
       return { error: "Emails must be an array of strings" };
+    }
+
+    // Refuse huge lists before checking each one; blanks and duplicates get some slack
+    if (input.emails.length > MAX_RAW_EMAILS) {
+      return { error: `You can add at most ${MAX_EMAILS} emails` };
     }
 
     const seen = new Set();

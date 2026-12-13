@@ -358,6 +358,22 @@ describe("application controllers (models and Gemini mocked)", () => {
       assert.equal((await res.json()).message, "You can add at most 20 emails");
     });
 
+    it("rejects a huge email list before validating each entry", async () => {
+      // An invalid entry at the end would give a different message if the loop ran
+      const emails = [...Array.from({ length: 100 }, () => "hr@acme.com"), "not-an-email"];
+      const res = await send("POST", "/generate", { jobPost: { text: "x", emails } });
+      assert.equal(res.status, 400);
+      assert.equal((await res.json()).message, "You can add at most 20 emails");
+    });
+
+    it("still accepts duplicates that collapse to 20 or fewer", async () => {
+      mock.method(Profile, "findOne", async () => null);
+      const emails = Array.from({ length: 60 }, () => "hr@acme.com");
+      const res = await send("POST", "/generate", { jobPost: { text: "x", emails } });
+      // Gets past validation to the resume check
+      assert.equal((await res.json()).message, "Please upload your resume before generating an email");
+    });
+
     it("returns 400 when there is no profile or no resume", async () => {
       const geminiMock = mock.method(gemini, "generateEmailDraft", async () => ({}));
 
