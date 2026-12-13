@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import Placeholder from "./pages/Placeholder";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Profile from "./pages/Profile";
 
 const App = () => {
   return (
@@ -20,6 +21,7 @@ const App = () => {
             <Route element={<Layout />}>
               <Route path="/new" element={<Placeholder title="New Application" />} />
               <Route path="/history" element={<Placeholder title="History" />} />
+              <Route path="/profile" element={<Profile />} />
             </Route>
           </Route>
 

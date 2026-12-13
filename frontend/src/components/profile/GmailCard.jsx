@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import api from "../../api/axios";
+import { getErrorMessage } from "../../api/errors";
+import { formatDate } from "../../utils/formatDate";
+import { Alert, Button, Card } from "../ui";
+
+// `notice` is the outcome Google's redirect brought back (?gmail=connected|error)
+const GmailCard = ({ notice, onDismissNotice }) => {
+  const [status, setStatus] = useState(null); // { connected, connectedAt }
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/gmail/status")
+      .then(({ data }) => {
+        if (cancelled) return;
+        setStatus({ connected: data.connected, connectedAt: data.connectedAt });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(getErrorMessage(error, "Could not load Gmail status"));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const reloadStatus = () => {
+    setStatus(null);
+    setLoadError("");
+    setAttempt((n) => n + 1);
+  };
+
+  // The server sets a one-time cookie for the OAuth callback, so the browser must keep it
+  const handleConnect = async () => {
+    setActionError("");
+    setConnecting(true);
+    try {
+      const { data } = await api.get("/gmail/connect", { withCredentials: true });
+      if (typeof data.url !== "string" || !data.url) throw new Error("No consent URL");
+      // Stay in the "connecting" state while the browser leaves for Google
+      window.location.assign(data.url);
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not start the Gmail connection"));
+      setConnecting(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    setActionError("");
+    setDisconnecting(true);
+    try {
+      await api.delete("/gmail/disconnect");
+      setStatus({ connected: false, connectedAt: null });
+      onDismissNotice();
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not disconnect Gmail"));
+    } finally {
+      setDisconnecting(false);
+    }
+  };
+
+  let body;
+  if (loadError) {
+    body = (
+      <div className="space-y-3">
+        <Alert type="error">{loadError}</Alert>
+        <Button variant="secondary" onClick={reloadStatus}>
+          Retry
+        </Button>
+      </div>
+    );
+  } else if (!status) {
+    body = <p className="text-sm text-slate-500">Loading Gmail status…</p>;
+  } else {
+    body = (
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <span
+            className={`h-2 w-2 rounded-full ${status.connected ? "bg-green-500" : "bg-slate-300"}`}
+            aria-hidden="true"
+          />
+          <p className="text-sm text-slate-700">
+            {status.connected
+              ? status.connectedAt
+                ? `Connected since ${formatDate(status.connectedAt)}`
+                : "Connected"
+              : "Not connected"}
+          </p>
+        </div>
+
+        {status.connected ? (
+          <Button
+            variant="danger"
+            loading={disconnecting}
+            loadingText="Disconnecting…"
+            onClick={handleDisconnect}
+          >
+            Disconnect
+          </Button>
+        ) : (
+          <Button loading={connecting} loadingText="Redirecting…" onClick={handleConnect}>
+            Connect Gmail
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Card title="Gmail" description="Save your application emails straight to Gmail Drafts.">
+      <div className="space-y-4">
+        {notice === "connected" && (
+          <Alert type="success" onClose={onDismissNotice}>
+            Gmail connected. You can now save drafts to Gmail.
+          </Alert>
+        )}
+        {notice === "error" && (
+          <Alert type="error" onClose={onDismissNotice}>
+            Couldn't connect Gmail. Please try again.
+          </Alert>
+        )}
+        {body}
+        {actionError && <Alert type="error">{actionError}</Alert>}
+      </div>
+    </Card>
+  );
+};
+
+export default GmailCard;
