@@ -32,8 +32,18 @@ const createGenerateLimiters = ({
   perUserLimiter({ windowMs: DAY_MS, limit: perDay, message: DAY_LIMIT_MESSAGE }),
 ];
 
+const GMAIL_DRAFTS_PER_MINUTE = 10;
+const GMAIL_DRAFT_LIMIT_MESSAGE = `You can save at most ${GMAIL_DRAFTS_PER_MINUTE} drafts to Gmail a minute. Please wait a minute and try again.`;
+
+// Each save calls Google twice (token refresh + create draft), so it is limited per user too
+const createGmailDraftLimiter = ({ perMinute = GMAIL_DRAFTS_PER_MINUTE } = {}) =>
+  perUserLimiter({ windowMs: MINUTE_MS, limit: perMinute, message: GMAIL_DRAFT_LIMIT_MESSAGE });
+
 module.exports = {
   createGenerateLimiters,
+  createGmailDraftLimiter,
+  GMAIL_DRAFTS_PER_MINUTE,
+  GMAIL_DRAFT_LIMIT_MESSAGE,
   GENERATE_PER_MINUTE,
   GENERATE_PER_DAY,
   MINUTE_LIMIT_MESSAGE,

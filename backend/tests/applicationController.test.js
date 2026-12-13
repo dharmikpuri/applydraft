@@ -287,7 +287,7 @@ describe("/api/applications (real app)", () => {
 });
 
 describe("generate rate limit", () => {
-  it("is wired on POST /generate after protect, and nowhere else", () => {
+  it("is wired on POST /generate after protect, and nowhere else but the Gmail draft route", () => {
     const protectIndex = applicationRoutes.stack.findIndex((layer) => layer.name === "protect");
     const generateIndex = applicationRoutes.stack.findIndex(
       (layer) => layer.route && layer.route.path === "/generate" && layer.route.methods.post
@@ -302,7 +302,8 @@ describe("generate rate limit", () => {
     assert.equal(typeof handlers[1].resetKey, "function");
 
     for (const layer of applicationRoutes.stack) {
-      if (!layer.route || layer.route.path === "/generate") continue;
+      // /:id/gmail-draft has its own limiter, checked in tests/gmail.test.js
+      if (!layer.route || ["/generate", "/:id/gmail-draft"].includes(layer.route.path)) continue;
       assert.equal(layer.route.stack.length, 1, `${layer.route.path} should not be rate limited`);
     }
   });
