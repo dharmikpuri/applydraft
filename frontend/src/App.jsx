@@ -3,13 +3,18 @@ import { AuthProvider } from "./context/AuthContext";
 import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Placeholder from "./pages/Placeholder";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 
 const App = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<GuestRoute />}></Route>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+          </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
