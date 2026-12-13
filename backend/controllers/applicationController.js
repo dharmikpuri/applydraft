@@ -43,6 +43,7 @@ const toPublicApplication = (application) => ({
   subject: application.subject,
   body: application.body,
   status: application.status,
+  gmailDraftId: application.gmailDraftId || "",
   createdAt: application.createdAt,
   updatedAt: application.updatedAt,
 });

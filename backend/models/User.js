@@ -21,6 +21,17 @@ const userSchema = new mongoose.Schema(
       minlength: 6,
       select: false,
     },
+    // Google connection for saving drafts; the refresh token is AES-256-GCM encrypted
+    // and, like the password, only loaded when a query asks for it
+    gmail: {
+      refreshToken: {
+        type: String,
+        select: false,
+      },
+      connectedAt: {
+        type: Date,
+      },
+    },
   },
   { timestamps: true }
 );
