@@ -15,7 +15,9 @@ const protect = async (req, res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    // Login tokens have no audience; anything with one (e.g. a Gmail OAuth state) is not a login
+    if (decoded.aud !== undefined) throw new Error("not a login token");
   } catch (error) {
     return res.status(401).json({
       success: false,

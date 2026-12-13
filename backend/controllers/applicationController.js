@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 const Application = require("../models/Application");
 const Profile = require("../models/Profile");
 const gemini = require("../services/gemini");
+const gmail = require("../services/gmail");
+const { getStoredRefreshToken, clearStoredToken } = require("./gmailController");
 const { BACKEND_ROOT, RESUME_DIR } = require("../config/multer");
 
 const MAX_TEXT_LENGTH = 20000;
@@ -43,6 +45,7 @@ const toPublicApplication = (application) => ({
   subject: application.subject,
   body: application.body,
   status: application.status,
+  gmailDraftId: application.gmailDraftId || "",
   createdAt: application.createdAt,
   updatedAt: application.updatedAt,
 });
@@ -361,10 +364,104 @@ const deleteApplication = async (req, res) => {
   }
 };
 
+const gmailNotConnected = (res) =>
+  res.status(400).json({
+    success: false,
+    message: "Gmail is not connected. Please connect Gmail first",
+  });
+
+const gmailFailed = (res) =>
+  res.status(502).json({
+    success: false,
+    message: "Could not save the draft to Gmail, please try again",
+  });
+
+// ─── POST /api/applications/:id/gmail-draft ───────────────────
+const createGmailDraft = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+    if (!application) return notFound(res);
+
+    const refreshToken = await getStoredRefreshToken(req.user._id);
+    if (!refreshToken) return gmailNotConnected(res);
+
+    const to = application.jobPost?.primaryEmail || "";
+    if (!isValidEmail(to)) {
+      return res.status(400).json({
+        success: false,
+        message: "This application has no recipient email",
+      });
+    }
+
+    const profile = await Profile.findOne({ user: req.user._id });
+    const resumePdf =
+      profile && profile.resume && profile.resume.path
+        ? await readResume(profile.resume.path)
+        : null;
+
+    if (!resumePdf) {
+      return res.status(400).json({
+        success: false,
+        message: "Please upload your resume before saving to Gmail",
+      });
+    }
+
+    let draftId;
+    try {
+      const accessToken = await gmail.getAccessToken(refreshToken);
+      const mime = gmail.buildMimeMessage({
+        to,
+        subject: application.subject,
+        body: application.body,
+        attachment: { fileName: profile.resume.fileName, content: resumePdf },
+      });
+      draftId = await gmail.createDraft(accessToken, mime);
+    } catch (error) {
+      if (error instanceof gmail.GmailError) {
+        console.error("CreateGmailDraft Gmail Error:", error.message);
+
+        // Revoked or expired at Google: forget it so the app offers "connect" again
+        if (error.invalidGrant) {
+          await clearStoredToken(req.user._id);
+          return gmailNotConnected(res);
+        }
+        return gmailFailed(res);
+      }
+      throw error;
+    }
+
+    const updated = await Application.findOneAndUpdate(
+      { _id: application._id, user: req.user._id },
+      { $set: { gmailDraftId: draftId, status: "saved_to_gmail" } },
+      { returnDocument: "after", runValidators: true }
+    );
+    // Deleted while the draft was being created; the Gmail draft still exists
+    if (!updated) return notFound(res);
+
+    res.status(200).json({
+      success: true,
+      message: "Draft saved to Gmail",
+      application: toPublicApplication(updated),
+    });
+  } catch (error) {
+    console.error("CreateGmailDraft Error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
 module.exports = {
   generateApplication,
   getApplications,
   getApplication,
   updateApplication,
   deleteApplication,
+  createGmailDraft,
 };

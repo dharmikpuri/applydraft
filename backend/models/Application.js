@@ -62,6 +62,11 @@ const applicationSchema = new mongoose.Schema(
       },
       default: "draft",
     },
+    // Id of the latest draft saved to the user's Gmail (empty until then)
+    gmailDraftId: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );
