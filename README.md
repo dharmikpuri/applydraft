@@ -6,7 +6,10 @@ You upload a screenshot of a LinkedIn hiring post (or paste the text). ApplyDraf
 
 Built with the MERN stack as a take-home assignment for Frigga Cloud Labs, using the Code0 (CodeZero) VS Code extension.
 
-> **Live demo:** link will be added here after deployment.
+> **Live demo:** https://applydraft.vercel.app
+> (API: https://applydraft-api.vercel.app)
+>
+> Save to Gmail works only for Google accounts added as test users, because the Google OAuth app is in testing mode.
 
 ---
 
@@ -394,7 +397,7 @@ Code0 was fastest when the request was narrow and I gave it exact failing cases,
 | Backend: auth, profile, OCR, Gemini drafts, history, Gmail drafts | Done and tested |
 | Frontend: home, login, signup, dashboard, profile (resume and Gmail connect) | Done |
 | Frontend: New application page (screenshot → fields → draft → Save to Gmail) and History page | In progress. The API for both is done and tested |
-| Deployment | Set up for Vercel (see [Deployment](#deployment-vercel)) |
+| Deployment | Live on Vercel: [applydraft.vercel.app](https://applydraft.vercel.app) |
 
 ---
 
