@@ -19,6 +19,7 @@ Built with the MERN stack as a take-home assignment for Frigga Cloud Labs, using
 - [API](#api)
 - [Setup](#setup)
 - [How to run](#how-to-run)
+- [Deployment (Vercel)](#deployment-vercel)
 - [Testing](#testing)
 - [Security](#security)
 - [AI development experience (Code0)](#ai-development-experience-code0)
@@ -53,11 +54,11 @@ Screenshots of the Code0 sessions (plans, task runs, reviews) are in [docs/code0
 
 **Profile and resume**
 - Headline, skills (up to 20), portfolio, LinkedIn and GitHub links, bio and projects
-- Resume upload: PDF only, up to 2 MB, checked by its real `%PDF` bytes and not just the file name
+- Resume upload: PDF only, up to 2 MB, checked by its real `%PDF` bytes and not just the file name. The PDF is stored in MongoDB, so it survives restarts and works on serverless hosts
 - Setup checklist on the dashboard (profile, resume, Gmail)
 
 **Job post extraction**
-- Upload a PNG, JPG or WEBP screenshot (up to 5 MB) or paste the post text
+- Upload a PNG, JPG or WEBP screenshot (up to 4 MB) or paste the post text
 - OCR with tesseract.js, then a parser picks out the contact emails, company and role
 - If the company is not written in the post, it is taken from the email domain
 - If the role can't be found safely it is left empty, so the user fills it in rather than getting a wrong guess
@@ -85,7 +86,7 @@ Screenshots of the Code0 sessions (plans, task runs, reviews) are in [docs/code0
 | Backend | Node.js, Express 5, Mongoose 9 |
 | Database | MongoDB Atlas |
 | Auth | JSON Web Tokens, bcryptjs |
-| File uploads | multer (disk for the resume, memory for screenshots) |
+| File uploads | multer, in memory (resume saved to MongoDB, screenshots never saved) |
 | OCR | tesseract.js 7 |
 | AI | Google Gemini (`@google/genai`, model `gemini-2.5-flash`) |
 | Email | Gmail API with Google OAuth 2.0 (`gmail.compose`) |
@@ -100,7 +101,7 @@ Screenshots of the Code0 sessions (plans, task runs, reviews) are in [docs/code0
 
 ```
  React (Vite)  ──/api──►  Express API  ──►  MongoDB Atlas
- localhost:5173            localhost:5000     users, profiles, applications
+ localhost:5173            localhost:5000     users, profiles (with resume PDF), applications
                                │
                                ├──► tesseract.js   (screenshot → text, runs on the server)
                                ├──► Gemini API     (post + profile + resume PDF → email)
@@ -251,6 +252,29 @@ The first OCR request takes about 15 seconds because tesseract.js downloads its 
 
 ---
 
+## Deployment (Vercel)
+
+Frontend and backend are two Vercel projects from this one repo.
+
+**Backend** (Root Directory `backend`, preset Express, project name `applydraft-api`)
+
+- Add every variable from `backend/.env` in the project settings, with these two changed:
+  - `CLIENT_URL` = the frontend URL, for example `https://applydraft.vercel.app`
+  - `GOOGLE_REDIRECT_URI` = `<frontend URL>/api/gmail/callback`
+- In MongoDB Atlas → Network Access, allow `0.0.0.0/0`, because Vercel has no fixed IP.
+- Vercel runs `app.js` as a function. When the `VERCEL` variable is set, the app connects to MongoDB on the first request, trusts Vercel's proxy, and keeps the OCR model in `/tmp`.
+
+**Frontend** (Root Directory `frontend`, preset Vite)
+
+- [frontend/vercel.json](frontend/vercel.json) sends `/api/*` to the backend project and every other path to `index.html`. If your backend URL is not `https://applydraft-api.vercel.app`, change it there.
+- The browser only ever talks to the frontend domain, so the API and the Gmail OAuth cookie share one origin.
+
+**Google Cloud:** add `<frontend URL>/api/gmail/callback` to the OAuth client's authorized redirect URIs.
+
+Screenshots are limited to 4 MB because Vercel accepts request bodies up to 4.5 MB.
+
+---
+
 ## Testing
 
 ### Automated
@@ -278,6 +302,7 @@ Each feature was also tested by hand against MongoDB Atlas, the real Gemini API 
 | [Profile and resume](docs/testing/profile-tests.md) | 22 / 22 |
 | [OCR extraction](docs/testing/ocr-tests.md) | correct on 2 real posts after fixes, all input checks pass |
 | [Gemini drafts](docs/testing/gemini-tests.md) | 20 / 20, including the rate limit and "no invented skills" |
+| [Resume in MongoDB](docs/testing/resume-storage-tests.md) | 13 / 13, plus the Gemini run repeated (20 / 20) |
 
 The real LinkedIn screenshots used for testing are not in the repo because they contain real people's names and emails.
 
@@ -356,7 +381,8 @@ Code0 was fastest when the request was narrow and I gave it exact failing cases,
 
 - OCR can misread a letter (for example `ltd` read as `td`). That's why the extracted fields are always shown for review before a draft is written.
 - The Google OAuth app is in testing mode, so only added test users can connect Gmail, and Google asks them to reconnect every 7 days.
-- Resumes are stored on the server's disk. A production version should use object storage like S3.
+- Rate limits are counted in memory, so on Vercel each running instance keeps its own count. A shared store such as Redis would make them exact.
+- On Vercel, the first OCR request on a new instance downloads the English model again (about 10 MB), so it is slower.
 - Screenshots of posts with heavy images or unusual fonts can produce poor OCR text. Pasting the text works as a fallback.
 
 ---
@@ -368,7 +394,7 @@ Code0 was fastest when the request was narrow and I gave it exact failing cases,
 | Backend: auth, profile, OCR, Gemini drafts, history, Gmail drafts | Done and tested |
 | Frontend: home, login, signup, dashboard, profile (resume and Gmail connect) | Done |
 | Frontend: New application page (screenshot → fields → draft → Save to Gmail) and History page | In progress. The API for both is done and tested |
-| Deployment | Next |
+| Deployment | Set up for Vercel (see [Deployment](#deployment-vercel)) |
 
 ---
 

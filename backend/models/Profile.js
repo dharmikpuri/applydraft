@@ -63,9 +63,13 @@ const profileSchema = new mongoose.Schema(
       type: [projectSchema],
       default: [],
     },
+    // The PDF itself lives in MongoDB so the API also works on hosts without a
+    // lasting disk (Vercel). Up to 2 MB, well under the 16 MB document limit.
+    // Left out of normal reads; ask for it with "+resume.data".
     resume: {
       fileName: { type: String },
-      path: { type: String },
+      data: { type: Buffer, select: false },
+      size: { type: Number },
       uploadedAt: { type: Date },
     },
   },

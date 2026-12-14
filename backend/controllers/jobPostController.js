@@ -4,7 +4,7 @@ const { JOB_POST_IMAGE_ERROR } = require("../config/multer");
 
 const MAX_TEXT_LENGTH = 20000;
 
-// A 5 MB file can still declare a huge image that takes gigabytes to decode.
+// A 4 MB file can still declare a huge image that takes gigabytes to decode.
 // 16 MP / 10,000 px per side fits phone screenshots, including long scrolling ones.
 const MAX_IMAGE_PIXELS = 16 * 1000 * 1000;
 const MAX_IMAGE_SIDE = 10000;

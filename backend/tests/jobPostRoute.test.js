@@ -130,14 +130,14 @@ describe("upload + controller chain", () => {
     assert.equal((await res.json()).message, "Only PNG, JPG or WEBP images are allowed");
   });
 
-  it("rejects images over 5 MB", async () => {
-    const big = Buffer.alloc(5 * 1024 * 1024 + 1);
+  it("rejects images over 4 MB", async () => {
+    const big = Buffer.alloc(4 * 1024 * 1024 + 1);
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(big);
     const form = new FormData();
     form.append("image", new Blob([big], { type: "image/png" }), "big.png");
     const res = await postForm(form);
     assert.equal(res.status, 400);
-    assert.equal((await res.json()).message, "File too large. Maximum size is 5 MB");
+    assert.equal((await res.json()).message, "File too large. Maximum size is 4 MB");
   });
 
   it("rejects a PNG declaring huge dimensions (decompression bomb) before OCR", async () => {

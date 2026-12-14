@@ -1,12 +1,9 @@
-const fs = require("fs");
-const path = require("path");
 const mongoose = require("mongoose");
 const Application = require("../models/Application");
 const Profile = require("../models/Profile");
 const gemini = require("../services/gemini");
 const gmail = require("../services/gmail");
 const { getStoredRefreshToken, clearStoredToken } = require("./gmailController");
-const { BACKEND_ROOT, RESUME_DIR } = require("../config/multer");
 
 const MAX_TEXT_LENGTH = 20000;
 const MAX_SHORT_FIELD_LENGTH = 200;
@@ -172,17 +169,10 @@ const buildApplicationUpdates = (body) => {
   return { updates };
 };
 
-// Reads the user's resume PDF, only ever from the resumes folder; null if missing
-const readResume = async (relativePath) => {
-  const absPath = path.join(BACKEND_ROOT, relativePath);
-  if (path.dirname(absPath) !== RESUME_DIR) return null;
-
-  try {
-    return await fs.promises.readFile(absPath);
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  }
+// The stored resume PDF as a Buffer, or null when the user has not uploaded one
+const resumeOf = (profile) => {
+  const data = profile && profile.resume && profile.resume.data;
+  return data && data.length ? Buffer.from(data) : null;
 };
 
 // ─── POST /api/applications/generate ──────────────────────────
@@ -197,11 +187,8 @@ const generateApplication = async (req, res) => {
       });
     }
 
-    const profile = await Profile.findOne({ user: req.user._id });
-    const resumePdf =
-      profile && profile.resume && profile.resume.path
-        ? await readResume(profile.resume.path)
-        : null;
+    const profile = await Profile.findOne({ user: req.user._id }, "+resume.data");
+    const resumePdf = resumeOf(profile);
 
     if (!resumePdf) {
       return res.status(400).json({
@@ -398,11 +385,8 @@ const createGmailDraft = async (req, res) => {
       });
     }
 
-    const profile = await Profile.findOne({ user: req.user._id });
-    const resumePdf =
-      profile && profile.resume && profile.resume.path
-        ? await readResume(profile.resume.path)
-        : null;
+    const profile = await Profile.findOne({ user: req.user._id }, "+resume.data");
+    const resumePdf = resumeOf(profile);
 
     if (!resumePdf) {
       return res.status(400).json({

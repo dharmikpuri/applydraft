@@ -1,8 +1,5 @@
 const { describe, it, before, after, beforeEach, afterEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -10,7 +7,6 @@ const app = require("../app");
 const Application = require("../models/Application");
 const Profile = require("../models/Profile");
 const gemini = require("../services/gemini");
-const { RESUME_DIR } = require("../config/multer");
 const applicationRoutes = require("../routes/applicationRoutes");
 const {
   createGenerateLimiters,
@@ -386,19 +382,15 @@ describe("generate rate limit", () => {
 // Same handlers as the routes, with `protect` replaced by a fixed user (it needs MongoDB)
 describe("application controllers (models and Gemini mocked)", () => {
   let server;
-  const resumeName = `test-${crypto.randomBytes(8).toString("hex")}.pdf`;
-  const resumePath = path.join(RESUME_DIR, resumeName);
   const profileWithResume = {
     user: USER._id,
     headline: "Node.js developer",
     skills: ["Node.js", "MongoDB"],
     projects: [],
-    resume: { fileName: "resume.pdf", path: path.join("uploads", "resumes", resumeName) },
+    resume: { fileName: "resume.pdf", data: RESUME_BYTES },
   };
 
   before(async () => {
-    fs.writeFileSync(resumePath, RESUME_BYTES);
-
     const testApp = express();
     testApp.use(express.json({ limit: "2mb" }));
     testApp.use((req, res, next) => {
@@ -415,7 +407,6 @@ describe("application controllers (models and Gemini mocked)", () => {
 
   after(() => {
     server.close();
-    fs.rmSync(resumePath, { force: true });
   });
 
   afterEach(() => mock.restoreAll());
@@ -528,18 +519,12 @@ describe("application controllers (models and Gemini mocked)", () => {
       assert.equal(geminiMock.mock.callCount(), 0);
     });
 
-    it("returns 400 when the resume file is gone or outside the resumes folder", async () => {
+    it("returns 400 when the stored resume has no PDF data", async () => {
       const geminiMock = mock.method(gemini, "generateEmailDraft", async () => ({}));
 
-      for (const resumePathValue of [
-        path.join("uploads", "resumes", "does-not-exist.pdf"),
-        path.join("package.json"),
-        path.join("uploads", "resumes", "..", "..", "package.json"),
-      ]) {
-        mock.method(Profile, "findOne", async () => ({
-          ...profileWithResume,
-          resume: { fileName: "x.pdf", path: resumePathValue },
-        }));
+      // An old profile that only has a file name, and an empty upload
+      for (const resume of [{ fileName: "x.pdf" }, { fileName: "x.pdf", data: Buffer.alloc(0) }]) {
+        mock.method(Profile, "findOne", async () => ({ ...profileWithResume, resume }));
         const res = await send("POST", "/generate", { jobPost: JOB_POST });
         assert.equal(res.status, 400);
       }
