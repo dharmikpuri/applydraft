@@ -4,7 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { getRedirectPath } from "../components/ProtectedRoute";
 import { getErrorMessage } from "../api/errors";
 import AuthCard from "../components/AuthCard";
-import { Alert, Button, Input } from "../components/ui";
+import { Lock, Mail, UserRound } from "lucide-react";
+import { Alert, Button, Input, PasswordInput } from "../components/ui";
 
 // Same rules as POST /api/auth/signup
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -79,7 +80,9 @@ const Signup = () => {
         <Input
           id="name"
           name="name"
-          label="Name"
+          label="Full name"
+          icon={UserRound}
+          placeholder="Asha Rao"
           autoComplete="name"
           value={form.name}
           onChange={handleChange}
@@ -90,24 +93,26 @@ const Signup = () => {
           name="email"
           type="email"
           label="Email"
+          icon={Mail}
+          placeholder="you@example.com"
           autoComplete="email"
           value={form.email}
           onChange={handleChange}
           error={errors.email}
         />
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           label="Password"
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          icon={Lock}
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
           autoComplete="new-password"
           value={form.password}
           onChange={handleChange}
           error={errors.password}
         />
 
-        <Button type="submit" loading={submitting} loadingText="Creating account…" className="w-full">
+        <Button type="submit" size="lg" loading={submitting} loadingText="Creating account…" className="w-full">
           Sign up
         </Button>
       </form>

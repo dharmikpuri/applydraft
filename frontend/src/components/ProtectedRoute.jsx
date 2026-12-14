@@ -7,11 +7,11 @@ const FullPageMessage = ({ children }) => (
   </div>
 );
 
-// Where to go after login: the page the user was sent away from, else New Application
+// Where to go after login: the page the user was sent away from, else the dashboard
 // eslint-disable-next-line react/only-export-components
 export const getRedirectPath = (location) => {
   const from = location.state?.from;
-  return from?.pathname ? `${from.pathname}${from.search || ""}` : "/new";
+  return from?.pathname ? `${from.pathname}${from.search || ""}` : "/dashboard";
 };
 
 // Shown while the stored token is checked, or when the server can't be reached

@@ -37,6 +37,7 @@ const ProjectsEditor = ({ projects, errors = {}, onChange, createProject }) => {
                   <Input
                     id={`project-${project.key}-name`}
                     label="Name"
+                    placeholder="e.g. CollabDoc"
                     value={project.name}
                     onChange={(event) => updateProject(project.key, "name", event.target.value)}
                     error={projectErrors.name}
@@ -45,6 +46,7 @@ const ProjectsEditor = ({ projects, errors = {}, onChange, createProject }) => {
                     id={`project-${project.key}-description`}
                     label="Description"
                     rows={2}
+                    placeholder="What it does and what you built it with"
                     value={project.description}
                     onChange={(event) => updateProject(project.key, "description", event.target.value)}
                   />
@@ -52,7 +54,7 @@ const ProjectsEditor = ({ projects, errors = {}, onChange, createProject }) => {
                     id={`project-${project.key}-link`}
                     label="Link"
                     type="url"
-                    placeholder="https://"
+                    placeholder="https://github.com/yourname/project"
                     value={project.link}
                     onChange={(event) => updateProject(project.key, "link", event.target.value)}
                     error={projectErrors.link}

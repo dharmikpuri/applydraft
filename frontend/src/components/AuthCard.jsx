@@ -1,47 +1,55 @@
+import { AtSign, Inbox } from "lucide-react";
 import Logo from "./Logo";
+import { AppMockup, FloatingChip } from "./DraftPreview";
 
-// Split screen for login and signup: the form on the left, a reminder of the setup on the right
-const SETUP = [
-  ["Profile", "Headline, skills, links and a few projects."],
-  ["Resume", "One PDF. It's attached to every draft."],
-  ["Gmail", "Permission to create drafts, nothing more."],
-];
-
+// Split screen for login and signup: the form on the left, the product on the right
 const AuthCard = ({ title, subtitle, children, footer }) => (
-  <div className="grid min-h-screen lg:grid-cols-2">
-    <div className="flex flex-col px-6 py-8 sm:px-12">
+  <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_1.1fr]">
+    <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
       <Logo to="/" />
 
       <div className="flex flex-1 items-center">
         <div className="w-full max-w-sm py-12">
-          <h1 className="font-serif text-3xl font-medium text-ink">{title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">{title}</h1>
           {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>
-          {footer && <p className="mt-6 text-sm text-ink-soft">{footer}</p>}
+          {footer && <p className="mt-6 text-center text-sm text-muted">{footer}</p>}
         </div>
       </div>
+
+      <p className="text-xs text-muted">
+        Drafts only. ApplyDraft never sends an email for you.
+      </p>
     </div>
 
-    <aside className="hidden border-l border-line bg-paper-dark/60 lg:flex lg:items-center">
-      <div className="mx-auto max-w-md px-12">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted">What you set up, once</p>
-        <ol className="mt-6 space-y-6">
-          {SETUP.map(([name, text], index) => (
-            <li key={name} className="flex gap-4">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink font-mono text-sm text-ink">
-                {index + 1}
-              </span>
-              <div>
-                <p className="font-serif text-lg text-ink">{name}</p>
-                <p className="text-sm text-ink-soft">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-10 border-t border-line-strong pt-6 text-sm leading-relaxed text-ink-soft">
-          After that, every application is a screenshot, a quick check, and a draft waiting in
-          Gmail.
-        </p>
+    <aside className="relative hidden overflow-hidden bg-night lg:flex lg:flex-col lg:justify-center">
+      <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]" />
+      <div
+        className="absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-accent/35 blur-[110px]"
+        aria-hidden="true"
+      />
+
+      <div className="relative px-14">
+        <p className="text-sm font-medium text-glow">From post to draft in under a minute</p>
+        <h2 className="mt-3 max-w-md text-3xl font-semibold leading-tight tracking-tight text-white">
+          Stop writing the same email from scratch.
+        </h2>
+
+        <div className="relative mt-10 origin-top-left scale-[0.92]">
+          <AppMockup />
+          <FloatingChip
+            icon={AtSign}
+            title="Contact found"
+            text="jobs@northwind.dev"
+            className="absolute -left-6 -top-6 animate-float"
+          />
+          <FloatingChip
+            icon={Inbox}
+            title="Saved to Gmail Drafts"
+            text="Resume attached"
+            className="absolute -bottom-6 right-4 animate-float-slow"
+          />
+        </div>
       </div>
     </aside>
   </div>
