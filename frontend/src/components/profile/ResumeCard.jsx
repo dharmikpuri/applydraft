@@ -88,19 +88,19 @@ const ResumeCard = ({ resume, onUploaded }) => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         {resume ? (
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-900">{resume.fileName}</p>
-            <p className="text-sm text-slate-500">Uploaded {formatDate(resume.uploadedAt)}</p>
+            <p className="truncate text-sm font-medium text-ink">{resume.fileName}</p>
+            <p className="text-sm text-muted">Uploaded {formatDate(resume.uploadedAt)}</p>
             <button
               type="button"
               onClick={handleDownload}
               disabled={downloading}
-              className="mt-1 text-sm font-medium text-indigo-600 hover:text-indigo-700 disabled:text-slate-400"
+              className="mt-1 text-sm font-medium text-accent hover:text-accent-dark disabled:text-muted"
             >
               {downloading ? "Downloading…" : "Download"}
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">No resume uploaded.</p>
+          <p className="text-sm text-muted">No resume uploaded.</p>
         )}
 
         <div>

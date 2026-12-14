@@ -13,22 +13,22 @@ const ProjectsEditor = ({ projects, errors = {}, onChange, createProject }) => {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-medium text-slate-700">Projects</span>
+        <span className="text-sm font-medium text-ink-soft">Projects</span>
         <Button variant="secondary" onClick={() => onChange([...projects, createProject()])}>
           Add project
         </Button>
       </div>
 
       {projects.length === 0 ? (
-        <p className="text-sm text-slate-500">No projects yet.</p>
+        <p className="text-sm text-muted">No projects yet.</p>
       ) : (
         <ul className="space-y-4">
           {projects.map((project, index) => {
             const projectErrors = errors[index] || {};
             return (
-              <li key={project.key} className="rounded-lg border border-slate-200 p-4">
+              <li key={project.key} className="rounded-md border border-line p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-600">Project {index + 1}</span>
+                  <span className="text-sm font-medium text-ink-soft">Project {index + 1}</span>
                   <Button variant="danger" onClick={() => removeProject(project.key)}>
                     Remove
                   </Button>
