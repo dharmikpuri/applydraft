@@ -29,7 +29,7 @@ const StatCard = ({ icon: Icon, label, value, note, loading }) => (
   <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(14,21,18,0.04)]">
     <div className="flex items-center justify-between">
       <p className="text-sm text-muted">{label}</p>
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sand-soft text-accent">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
     </div>
@@ -50,7 +50,7 @@ const SetupStep = ({ done, title, text, to }) => (
     >
       <span
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-          done ? "border-accent bg-accent text-white" : "border-line-strong bg-white"
+          done ? "border-sage-dark bg-sage-dark text-white" : "border-line-strong bg-white"
         }`}
         aria-hidden="true"
       >
@@ -239,7 +239,7 @@ const Dashboard = () => {
             <div className="-mx-3">
               <div className="mx-3 mb-3 h-1.5 overflow-hidden rounded-full bg-paper-dark">
                 <div
-                  className="h-full rounded-full bg-accent transition-all"
+                  className="h-full rounded-full bg-sage-dark transition-all"
                   style={{ width: `${(doneSteps / 3) * 100}%` }}
                 />
               </div>
@@ -259,14 +259,14 @@ const Dashboard = () => {
             </div>
           </Card>
 
-          <div className="relative overflow-hidden rounded-xl bg-night p-6 text-white">
+          <div className="relative overflow-hidden rounded-xl border border-sand bg-sand-soft p-6">
             <div
-              className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/40 blur-3xl"
+              className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-sand blur-3xl"
               aria-hidden="true"
             />
-            <FileText className="relative h-5 w-5 text-glow" aria-hidden="true" />
-            <p className="relative mt-3 text-sm font-semibold">Tip: keep the screenshot tight</p>
-            <p className="relative mt-1 text-sm text-white/65">
+            <FileText className="relative h-5 w-5 text-accent" aria-hidden="true" />
+            <p className="relative mt-3 text-sm font-semibold text-ink">Tip: keep the screenshot tight</p>
+            <p className="relative mt-1 text-sm text-ink-soft">
               Crop to the post itself. Less noise around it means the email and role are read more
               reliably.
             </p>

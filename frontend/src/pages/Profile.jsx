@@ -56,9 +56,10 @@ const Profile = () => {
   return (
     <div>
       <div className="mb-8 overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(14,21,18,0.04)]">
-        <div className="relative h-24 overflow-hidden bg-night">
+        <div className="relative h-24 overflow-hidden bg-sand-soft">
           <div className="bg-grid absolute inset-0" />
-          <div className="absolute -top-16 right-10 h-40 w-72 rounded-full bg-accent/40 blur-3xl" aria-hidden="true" />
+          <div className="absolute -top-16 right-10 h-40 w-72 rounded-full bg-sand blur-3xl" aria-hidden="true" />
+          <div className="absolute -bottom-20 left-1/3 h-32 w-64 rounded-full bg-sage/40 blur-3xl" aria-hidden="true" />
         </div>
         <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 pb-5">
           <div className="flex items-start gap-4">

@@ -119,7 +119,7 @@ const ResumeCard = ({ resume, onUploaded }) => {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={uploading}
-          className="flex w-full flex-col items-center rounded-lg border-2 border-dashed border-line-strong bg-paper/60 px-4 py-8 text-center transition-colors hover:border-accent hover:bg-accent-soft/40"
+          className="flex w-full flex-col items-center rounded-lg border-2 border-dashed border-line-strong bg-paper/60 px-4 py-8 text-center transition-colors hover:border-sage hover:bg-sand-soft"
         >
           <Upload className="h-5 w-5 text-accent" aria-hidden="true" />
           <span className="mt-2 text-sm font-medium text-ink">

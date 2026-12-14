@@ -84,41 +84,45 @@ const Home = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* ─── Hero (dark) ──────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-night text-white">
+      {/* ─── Hero ─────────────────────────────────────────── */}
+      <div className="relative overflow-hidden bg-paper">
         <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
         <div
-          className="absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full bg-accent/30 blur-[120px]"
+          className="absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full bg-sand/70 blur-[120px]"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute -right-40 top-72 h-80 w-[30rem] rounded-full bg-sage/30 blur-[110px]"
           aria-hidden="true"
         />
 
         <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Logo to="/" dark />
+          <Logo to="/" />
           <nav className="flex items-center gap-1 text-sm">
-            <a href="#how-it-works" className="hidden rounded-lg px-3 py-2 text-white/70 hover:text-white md:inline">
+            <a href="#how-it-works" className="hidden rounded-lg px-3 py-2 text-ink-soft hover:text-ink md:inline">
               How it works
             </a>
-            <a href="#security" className="hidden rounded-lg px-3 py-2 text-white/70 hover:text-white md:inline">
+            <a href="#security" className="hidden rounded-lg px-3 py-2 text-ink-soft hover:text-ink md:inline">
               Security
             </a>
-            <a href="#faq" className="hidden rounded-lg px-3 py-2 text-white/70 hover:text-white md:inline">
+            <a href="#faq" className="hidden rounded-lg px-3 py-2 text-ink-soft hover:text-ink md:inline">
               FAQ
             </a>
             {user ? (
               <Link
                 to="/dashboard"
-                className="ml-2 rounded-lg bg-white px-4 py-2 font-medium text-ink hover:bg-white/90"
+                className="ml-2 rounded-lg bg-ink px-4 py-2 font-medium text-white hover:bg-ink-soft"
               >
                 Open dashboard
               </Link>
             ) : (
               <>
-                <Link to="/login" className="rounded-lg px-3 py-2 text-white/80 hover:text-white">
+                <Link to="/login" className="rounded-lg px-3 py-2 text-ink-soft hover:text-ink">
                   Log in
                 </Link>
                 <Link
                   to="/signup"
-                  className="ml-1 rounded-lg bg-white px-4 py-2 font-medium text-ink hover:bg-white/90"
+                  className="ml-1 rounded-lg bg-ink px-4 py-2 font-medium text-white hover:bg-ink-soft"
                 >
                   Sign up
                 </Link>
@@ -128,31 +132,31 @@ const Home = () => {
         </header>
 
         <section className="relative mx-auto max-w-6xl px-6 pb-24 pt-14 text-center sm:pt-20">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-glow" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-white/70 px-3 py-1 text-xs text-ink-soft">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
             Screenshot in. Gmail draft out.
           </span>
-          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl">
             Apply to jobs from a screenshot,{" "}
-            <span className="bg-gradient-to-r from-glow to-emerald-200 bg-clip-text text-transparent">
+            <span className="marker">
               not a blank email.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/65 sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">
             ApplyDraft reads a hiring post, finds who to email, writes a short application from your
             own profile and resume, and saves it to your Gmail Drafts with the PDF attached.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Link
               to={primaryTo}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-white shadow-[0_0_0_1px_rgba(94,230,168,0.35),0_10px_30px_-10px_rgba(15,122,85,0.9)] hover:bg-accent-dark"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-white shadow-[0_10px_30px_-12px_rgba(89,9,7,0.7)] hover:bg-accent-dark"
             >
               {user ? "Go to dashboard" : "Start for free"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <a
               href="#how-it-works"
-              className="rounded-lg border border-white/15 px-5 py-3 text-sm font-medium text-white/90 hover:bg-white/5"
+              className="rounded-lg border border-line-strong bg-white px-5 py-3 text-sm font-medium text-ink hover:bg-paper-dark"
             >
               See how it works
             </a>
@@ -182,7 +186,7 @@ const Home = () => {
           <span className="text-xs font-medium uppercase tracking-wider text-ink-soft">Works with</span>
           {WORKS_WITH.map((item) => (
             <span key={item} className="inline-flex items-center gap-2">
-              <CircleCheck className="h-4 w-4 text-accent" aria-hidden="true" />
+              <CircleCheck className="h-4 w-4 text-sage-dark" aria-hidden="true" />
               {item}
             </span>
           ))}
@@ -216,8 +220,8 @@ const Home = () => {
               <p>Hi Northwind team,</p>
               <p className="mt-2">
                 I&apos;m applying for the Backend Developer role. I build REST APIs with{" "}
-                <mark className="rounded bg-accent-soft px-1 text-accent-dark">Node.js</mark> and{" "}
-                <mark className="rounded bg-accent-soft px-1 text-accent-dark">MongoDB</mark>…
+                <mark className="rounded bg-sand px-1 text-ink">Node.js</mark> and{" "}
+                <mark className="rounded bg-sand px-1 text-ink">MongoDB</mark>…
               </p>
             </div>
           </FeatureCard>
@@ -321,19 +325,19 @@ const Home = () => {
       </section>
 
       {/* ─── Closing CTA ──────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-night">
+      <section className="relative overflow-hidden border-t border-sand bg-sand-soft">
         <div
-          className="absolute left-1/2 top-0 h-64 w-[40rem] -translate-x-1/2 rounded-full bg-accent/30 blur-[100px]"
+          className="absolute left-1/2 top-0 h-64 w-[40rem] -translate-x-1/2 rounded-full bg-sand blur-[100px]"
           aria-hidden="true"
         />
         <div className="relative mx-auto max-w-6xl px-6 py-20 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Your next application is one screenshot away.
           </h2>
-          <p className="mt-3 text-white/60">Set up your profile, resume and Gmail once. About five minutes.</p>
+          <p className="mt-3 text-ink-soft">Set up your profile, resume and Gmail once. About five minutes.</p>
           <Link
             to={primaryTo}
-            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-medium text-ink hover:bg-white/90"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-3 text-sm font-medium text-white hover:bg-ink-soft"
           >
             {user ? "Go to dashboard" : "Create your account"}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -341,10 +345,10 @@ const Home = () => {
         </div>
       </section>
 
-      <footer className="bg-night">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-night-line px-6 py-6 text-sm text-white/50">
+      <footer className="bg-sand-soft">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-sand px-6 py-6 text-sm text-muted">
           <span>© 2026 ApplyDraft · a MERN project by Dharmik Puri Goswami</span>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-white">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-ink">
             Source on GitHub
           </a>
         </div>

@@ -165,7 +165,7 @@ export const Textarea = ({ id, label, hint, error, className = "", ...props }) =
 
 const ALERT_STYLES = {
   error: "border-red-200 bg-red-50 text-red-800",
-  success: "border-accent/20 bg-accent-soft text-accent-dark",
+  success: "border-sage/40 bg-sage-soft text-sage-dark",
   info: "border-line bg-paper text-ink-soft",
 };
 
@@ -189,7 +189,7 @@ export const Alert = ({ type = "info", children, onClose }) => (
 
 const BADGE_STYLES = {
   neutral: "border-line bg-paper text-ink-soft",
-  success: "border-accent/20 bg-accent-soft text-accent-dark",
+  success: "border-sage/50 bg-sage-soft text-sage-dark",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
 };
 
@@ -205,8 +205,8 @@ export const Badge = ({ tone = "neutral", children }) => (
 export const StatusDot = ({ on, children }) => (
   <span className="inline-flex items-center gap-2 text-sm text-ink-soft">
     <span className="relative flex h-2 w-2" aria-hidden="true">
-      {on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/40" />}
-      <span className={`relative inline-flex h-2 w-2 rounded-full ${on ? "bg-accent" : "bg-line-strong"}`} />
+      {on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sage/50" />}
+      <span className={`relative inline-flex h-2 w-2 rounded-full ${on ? "bg-sage-dark" : "bg-line-strong"}`} />
     </span>
     {children}
   </span>
@@ -227,7 +227,7 @@ export const Avatar = ({ name = "", size = "md" }) => {
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark font-semibold text-white ${sizes[size]}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-sand font-semibold text-accent ${sizes[size]}`}
       aria-hidden="true"
     >
       {initials || "?"}

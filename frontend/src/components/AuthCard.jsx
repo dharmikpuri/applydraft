@@ -22,16 +22,16 @@ const AuthCard = ({ title, subtitle, children, footer }) => (
       </p>
     </div>
 
-    <aside className="relative hidden overflow-hidden bg-night lg:flex lg:flex-col lg:justify-center">
+    <aside className="relative hidden overflow-hidden border-l border-line bg-sand-soft lg:flex lg:flex-col lg:justify-center">
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]" />
       <div
-        className="absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-accent/35 blur-[110px]"
+        className="absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-sand blur-[110px]"
         aria-hidden="true"
       />
 
       <div className="relative px-14">
-        <p className="text-sm font-medium text-glow">From post to draft in under a minute</p>
-        <h2 className="mt-3 max-w-md text-3xl font-semibold leading-tight tracking-tight text-white">
+        <p className="text-sm font-medium text-accent">From post to draft in under a minute</p>
+        <h2 className="mt-3 max-w-md text-3xl font-semibold leading-tight tracking-tight text-ink">
           Stop writing the same email from scratch.
         </h2>
 

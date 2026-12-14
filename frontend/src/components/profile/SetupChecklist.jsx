@@ -25,7 +25,7 @@ const SetupChecklist = ({ profile, gmailConnected }) => {
           <li key={item.label} className="flex items-center gap-3 text-sm">
             <span
               className={`flex h-5 w-5 items-center justify-center rounded-full border ${
-                item.done ? "border-accent bg-accent text-white" : "border-line-strong text-transparent"
+                item.done ? "border-sage-dark bg-sage-dark text-white" : "border-line-strong text-transparent"
               }`}
               aria-hidden="true"
             >
