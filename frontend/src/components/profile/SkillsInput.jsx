@@ -50,10 +50,10 @@ const SkillsInput = ({ skills, onChange, max = 20 }) => {
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <label htmlFor="skills" className="text-sm font-medium text-slate-700">
+        <label htmlFor="skills" className="text-sm font-medium text-ink-soft">
           Skills
         </label>
-        <span className={`text-xs ${atLimit ? "text-amber-600" : "text-slate-500"}`}>
+        <span className={`text-xs ${atLimit ? "text-amber-600" : "text-muted"}`}>
           {skills.length}/{max}
         </span>
       </div>
@@ -63,14 +63,14 @@ const SkillsInput = ({ skills, onChange, max = 20 }) => {
           {skills.map((skill) => (
             <li
               key={skill}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-sm text-slate-700"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-paper py-1 pl-3 pr-1 text-sm text-ink-soft"
             >
               {skill}
               <button
                 type="button"
                 onClick={() => removeSkill(skill)}
                 aria-label={`Remove ${skill}`}
-                className="rounded-full px-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                className="rounded-full px-1.5 text-muted hover:bg-line hover:text-ink-soft"
               >
                 ×
               </button>
@@ -87,7 +87,7 @@ const SkillsInput = ({ skills, onChange, max = 20 }) => {
         onBlur={() => draft.trim() && addSkills(draft)}
         disabled={atLimit}
         placeholder={atLimit ? `Limit of ${max} skills reached` : "Type a skill and press Enter"}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50"
+        className="block w-full rounded-md border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent disabled:bg-paper"
       />
       {message && <p className="mt-1 text-sm text-amber-600">{message}</p>}
     </div>

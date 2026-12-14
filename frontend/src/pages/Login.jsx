@@ -55,7 +55,7 @@ const Login = () => {
       footer={
         <>
           No account yet?{" "}
-          <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">
+          <Link to="/signup" className="font-medium text-accent hover:text-accent-dark">
             Sign up
           </Link>
         </>

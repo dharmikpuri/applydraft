@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 
 const FullPageMessage = ({ children }) => (
   <div className="flex min-h-screen items-center justify-center px-4">
-    <div className="text-center text-slate-600">{children}</div>
+    <div className="text-center text-ink-soft">{children}</div>
   </div>
 );
 
@@ -24,20 +24,20 @@ const AuthStatusScreen = () => {
 
   return (
     <FullPageMessage>
-      <p className="font-medium text-slate-800">Couldn't reach the server</p>
+      <p className="font-medium text-ink">Couldn't reach the server</p>
       <p className="mt-1 text-sm">Check your connection and try again.</p>
       <div className="mt-4 flex justify-center gap-3">
         <button
           type="button"
           onClick={retry}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-dark"
         >
           Retry
         </button>
         <button
           type="button"
           onClick={logout}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-md border border-line-strong bg-white px-4 py-2 text-sm font-medium text-ink-soft hover:bg-paper"
         >
           Log out
         </button>

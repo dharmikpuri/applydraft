@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* Warm "paper and ink" palette. One accent (forest green), one highlighter. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  --color-paper: #f5f2ea;
+  --color-paper-dark: #ece7db;
+  --color-ink: #1c1b18;
+  --color-ink-soft: #3a3833;
+  --color-muted: #6b675e;
+  --color-line: #e2dccf;
+  --color-line-strong: #cfc7b6;
+  --color-accent: #1e4d3b;
+  --color-accent-dark: #143628;
+  --color-accent-soft: #e3ece6;
+  --color-marker: #f2df94;
+}
+
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-paper font-sans text-ink antialiased;
+}
+
+/* Highlighter stroke behind a word, like a marker on paper */
+.marker {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--color-marker) 58%,
+    var(--color-marker) 92%,
+    transparent 92%
+  );
+  padding: 0 0.1em;
+}
+
+::selection {
+  background: var(--color-marker);
+  color: var(--color-ink);
 }

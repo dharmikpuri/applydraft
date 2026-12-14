@@ -5,7 +5,7 @@ import { formatDate } from "../../utils/formatDate";
 import { Alert, Button, Card } from "../ui";
 
 // `notice` is the outcome Google's redirect brought back (?gmail=connected|error)
-const GmailCard = ({ notice, onDismissNotice }) => {
+const GmailCard = ({ notice, onDismissNotice, onStatusChange }) => {
   const [status, setStatus] = useState(null); // { connected, connectedAt }
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -13,6 +13,11 @@ const GmailCard = ({ notice, onDismissNotice }) => {
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [actionError, setActionError] = useState("");
+
+  // Lets the page's setup checklist know whether Gmail is ready
+  useEffect(() => {
+    if (status && onStatusChange) onStatusChange(status.connected);
+  }, [status, onStatusChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,16 +82,16 @@ const GmailCard = ({ notice, onDismissNotice }) => {
       </div>
     );
   } else if (!status) {
-    body = <p className="text-sm text-slate-500">Loading Gmail status…</p>;
+    body = <p className="text-sm text-muted">Loading Gmail status…</p>;
   } else {
     body = (
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <span
-            className={`h-2 w-2 rounded-full ${status.connected ? "bg-green-500" : "bg-slate-300"}`}
+            className={`h-2 w-2 rounded-full ${status.connected ? "bg-accent" : "bg-line-strong"}`}
             aria-hidden="true"
           />
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-soft">
             {status.connected
               ? status.connectedAt
                 ? `Connected since ${formatDate(status.connectedAt)}`

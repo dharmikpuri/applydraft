@@ -134,10 +134,10 @@ const ProfileForm = ({ profile, onSaved }) => {
             max={MAX_SKILLS}
             onChange={(skills) => setField("skills", skills)}
           />
-          {errors.skills && <p className="mt-1 text-sm text-red-600">{errors.skills}</p>}
+          {errors.skills && <p className="mt-1 text-sm text-red-700">{errors.skills}</p>}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {URL_FIELDS.map(({ name, label }) => (
             <Input
               key={name}
@@ -156,7 +156,7 @@ const ProfileForm = ({ profile, onSaved }) => {
           id="bio"
           label="Bio"
           hint={
-            <span className={bioLength > MAX_BIO_LENGTH ? "text-red-600" : undefined}>
+            <span className={bioLength > MAX_BIO_LENGTH ? "text-red-700" : undefined}>
               {bioLength}/{MAX_BIO_LENGTH}
             </span>
           }
