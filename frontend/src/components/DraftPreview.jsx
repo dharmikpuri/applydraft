@@ -36,7 +36,7 @@ const Field = ({ icon: Icon, label, value }) => (
 );
 
 export const AppMockup = () => (
-  <div className="overflow-hidden rounded-xl border border-white/10 bg-white shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] ring-1 ring-black/5">
+  <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_40px_80px_-40px_rgba(43,38,35,0.35)]">
     {/* window bar */}
     <div className="flex items-center gap-2 border-b border-line bg-paper px-4 py-2.5">
       <div className="flex gap-1.5" aria-hidden="true">
@@ -80,10 +80,10 @@ export const AppMockup = () => (
               <span className="block h-1 w-4/5 rounded bg-line" />
             </div>
             <p className="mt-2 text-[10px] text-ink-soft">
-              CV to <span className="rounded bg-glow/40 px-1 font-mono">jobs@northwind.dev</span>
+              CV to <span className="rounded bg-sand px-1 font-mono">jobs@northwind.dev</span>
             </p>
             <span
-              className="absolute inset-x-0 h-6 animate-scan bg-gradient-to-b from-transparent via-accent/15 to-transparent"
+              className="absolute inset-x-0 h-6 animate-scan bg-gradient-to-b from-transparent via-sand/70 to-transparent"
               aria-hidden="true"
             />
             <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-medium text-accent shadow-sm">
@@ -101,7 +101,7 @@ export const AppMockup = () => (
         <div className="flex flex-col rounded-lg border border-line bg-white">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <span className="text-[11px] font-semibold text-ink">Draft</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-medium text-accent-dark">
+            <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-1.5 py-0.5 text-[9px] font-medium text-sage-dark">
               <CircleCheck className="h-3 w-3" aria-hidden="true" /> Saved to Gmail
             </span>
           </div>
@@ -131,9 +131,9 @@ export const AppMockup = () => (
 // Floating "notification" chips placed around the mockup
 export const FloatingChip = ({ icon: Icon = FileText, title, text, className = "" }) => (
   <div
-    className={`flex items-center gap-3 rounded-xl border border-white/10 bg-white/95 px-3.5 py-2.5 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] backdrop-blur ${className}`}
+    className={`flex items-center gap-3 rounded-xl border border-line bg-white/95 px-3.5 py-2.5 shadow-[0_20px_40px_-20px_rgba(43,38,35,0.35)] backdrop-blur ${className}`}
   >
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sand-soft text-accent">
       <Icon className="h-4 w-4" aria-hidden="true" />
     </span>
     <div className="text-left">

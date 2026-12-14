@@ -5,25 +5,24 @@
   --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
 
-  /* Light app surfaces */
-  --color-paper: #f6f7f6;
-  --color-paper-dark: #eef1ef;
-  --color-ink: #0e1512;
-  --color-ink-soft: #3b4540;
-  --color-muted: #6b7570;
-  --color-line: #e5e8e6;
-  --color-line-strong: #d3d8d5;
+  /* Warm light surfaces */
+  --color-paper: #faf7f2;
+  --color-paper-dark: #f2ebe0;
+  --color-ink: #2b2623;
+  --color-ink-soft: #4a4440;
+  --color-muted: #76786d;
+  --color-line: #e7e1d7;
+  --color-line-strong: #d3cdc1;
 
-  /* Brand: deep emerald */
-  --color-accent: #0f7a55;
-  --color-accent-dark: #0b5e41;
-  --color-accent-soft: #e8f5ef;
-  --color-glow: #5ee6a8;
-
-  /* Dark marketing surfaces */
-  --color-night: #07110d;
-  --color-night-2: #0e1c16;
-  --color-night-line: #1d2e26;
+  /* Brand palette: sand, sage, and a small amount of oxblood */
+  --color-sand: #e8d2b5;
+  --color-sand-soft: #f5eadb;
+  --color-sage: #a5a79b;
+  --color-sage-soft: #eeefe9;
+  --color-sage-dark: #5e6155;
+  --color-accent: #590907;
+  --color-accent-dark: #3d0605;
+  --color-accent-soft: #f6e9e5;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 8s ease-in-out infinite;
@@ -55,21 +54,32 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
-/* Fine grid used behind the dark hero */
+/* Fine grid used behind hero areas */
 .bg-grid {
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgb(43 38 35 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(43 38 35 / 0.05) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 
 .bg-dots {
-  background-image: radial-gradient(rgb(14 21 18 / 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(rgb(43 38 35 / 0.09) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
+/* Highlighter stroke behind a phrase */
+.marker {
+  background-image: linear-gradient(
+    transparent 60%,
+    var(--color-sand) 60%,
+    var(--color-sand) 92%,
+    transparent 92%
+  );
+  padding: 0 0.08em;
+}
+
 ::selection {
-  background: #c6f2dc;
+  background: var(--color-sand);
   color: var(--color-ink);
 }
 
