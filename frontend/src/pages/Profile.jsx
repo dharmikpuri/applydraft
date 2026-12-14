@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import { getErrorMessage } from "../api/errors";
-import { Alert, Button, Card, PageHeader } from "../components/ui";
+import { useAuth } from "../context/AuthContext";
+import { Alert, Avatar, Button, Card, Skeleton } from "../components/ui";
 import ProfileForm from "../components/profile/ProfileForm";
 import ResumeCard from "../components/profile/ResumeCard";
 import GmailCard from "../components/profile/GmailCard";
@@ -11,6 +12,7 @@ import SetupChecklist from "../components/profile/SetupChecklist";
 const GMAIL_NOTICES = ["connected", "error"];
 
 const Profile = () => {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -53,11 +55,26 @@ const Profile = () => {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Setup"
-        title="Profile"
-        description="Every email is written from what you put here, so keep it specific and true."
-      />
+      <div className="mb-8 overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(14,21,18,0.04)]">
+        <div className="relative h-24 overflow-hidden bg-night">
+          <div className="bg-grid absolute inset-0" />
+          <div className="absolute -top-16 right-10 h-40 w-72 rounded-full bg-accent/40 blur-3xl" aria-hidden="true" />
+        </div>
+        <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 pb-5">
+          <div className="flex items-start gap-4">
+            <span className="-mt-7 rounded-full ring-4 ring-white">
+              <Avatar name={user?.name} size="lg" />
+            </span>
+            <div className="pt-2.5">
+              <h1 className="text-xl font-semibold tracking-tight text-ink">{user?.name}</h1>
+              <p className="text-sm text-muted">{user?.email}</p>
+            </div>
+          </div>
+          <p className="max-w-sm text-sm text-muted">
+            Every email is written from what you put here, so keep it specific and true.
+          </p>
+        </div>
+      </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div>
@@ -72,7 +89,12 @@ const Profile = () => {
             </Card>
           ) : !profile ? (
             <Card>
-              <p className="text-sm text-muted">Loading your profile…</p>
+              <div className="space-y-4">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-28 w-full" />
+              </div>
             </Card>
           ) : (
             <ProfileForm profile={profile} onSaved={setProfile} />

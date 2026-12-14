@@ -4,7 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { getRedirectPath } from "../components/ProtectedRoute";
 import { getErrorMessage } from "../api/errors";
 import AuthCard from "../components/AuthCard";
-import { Alert, Button, Input } from "../components/ui";
+import { Lock, Mail } from "lucide-react";
+import { Alert, Button, Input, PasswordInput } from "../components/ui";
 
 // Same rules as POST /api/auth/login: both fields are required
 const validate = ({ email, password }) => {
@@ -50,8 +51,8 @@ const Login = () => {
 
   return (
     <AuthCard
-      title="Log in"
-      subtitle="Welcome back."
+      title="Welcome back"
+      subtitle="Log in to pick up where you left off."
       footer={
         <>
           No account yet?{" "}
@@ -69,23 +70,26 @@ const Login = () => {
           name="email"
           type="email"
           label="Email"
+          icon={Mail}
+          placeholder="you@example.com"
           autoComplete="email"
           value={form.email}
           onChange={handleChange}
           error={errors.email}
         />
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           label="Password"
+          icon={Lock}
+          placeholder="Your password"
           autoComplete="current-password"
           value={form.password}
           onChange={handleChange}
           error={errors.password}
         />
 
-        <Button type="submit" loading={submitting} loadingText="Logging in…" className="w-full">
+        <Button type="submit" size="lg" loading={submitting} loadingText="Logging in…" className="w-full">
           Log in
         </Button>
       </form>

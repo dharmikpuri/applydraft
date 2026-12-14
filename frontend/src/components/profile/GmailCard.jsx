@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { getErrorMessage } from "../../api/errors";
 import { formatDate } from "../../utils/formatDate";
-import { Alert, Button, Card } from "../ui";
+import { Inbox, ShieldCheck } from "lucide-react";
+import { Alert, Button, Card, StatusDot } from "../ui";
 
 // `notice` is the outcome Google's redirect brought back (?gmail=connected|error)
 const GmailCard = ({ notice, onDismissNotice, onStatusChange }) => {
@@ -85,24 +86,22 @@ const GmailCard = ({ notice, onDismissNotice, onStatusChange }) => {
     body = <p className="text-sm text-muted">Loading Gmail status…</p>;
   } else {
     body = (
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span
-            className={`h-2 w-2 rounded-full ${status.connected ? "bg-accent" : "bg-line-strong"}`}
-            aria-hidden="true"
-          />
-          <p className="text-sm text-ink-soft">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between rounded-lg border border-line bg-paper px-3 py-2.5">
+          <StatusDot on={status.connected}>
             {status.connected
               ? status.connectedAt
                 ? `Connected since ${formatDate(status.connectedAt)}`
                 : "Connected"
               : "Not connected"}
-          </p>
+          </StatusDot>
+          <ShieldCheck className="h-4 w-4 text-muted" aria-label="Drafts-only permission" />
         </div>
 
         {status.connected ? (
           <Button
             variant="danger"
+            className="w-full"
             loading={disconnecting}
             loadingText="Disconnecting…"
             onClick={handleDisconnect}
@@ -110,7 +109,13 @@ const GmailCard = ({ notice, onDismissNotice, onStatusChange }) => {
             Disconnect
           </Button>
         ) : (
-          <Button loading={connecting} loadingText="Redirecting…" onClick={handleConnect}>
+          <Button
+            variant="accent"
+            className="w-full"
+            loading={connecting}
+            loadingText="Redirecting to Google…"
+            onClick={handleConnect}
+          >
             Connect Gmail
           </Button>
         )}
@@ -119,7 +124,7 @@ const GmailCard = ({ notice, onDismissNotice, onStatusChange }) => {
   }
 
   return (
-    <Card title="Gmail" description="Save your application emails straight to Gmail Drafts.">
+    <Card icon={Inbox} title="Gmail" description="Drafts-only access. Nothing is ever sent for you.">
       <div className="space-y-4">
         {notice === "connected" && (
           <Alert type="success" onClose={onDismissNotice}>

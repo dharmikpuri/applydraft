@@ -14,9 +14,9 @@ const SetupChecklist = ({ profile, gmailConnected }) => {
   const ready = doneCount === items.length;
 
   return (
-    <section className="rounded-lg border border-line bg-white p-5">
+    <section className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(14,21,18,0.04)]">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-serif text-lg text-ink">Ready to apply?</h2>
+        <h2 className="text-base font-semibold text-ink">Ready to apply?</h2>
         <span className="font-mono text-xs text-muted">{doneCount}/3</span>
       </div>
 

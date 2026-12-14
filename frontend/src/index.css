@@ -1,40 +1,82 @@
 @import "tailwindcss";
 
-/* Warm "paper and ink" palette. One accent (forest green), one highlighter. */
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
 
-  --color-paper: #f5f2ea;
-  --color-paper-dark: #ece7db;
-  --color-ink: #1c1b18;
-  --color-ink-soft: #3a3833;
-  --color-muted: #6b675e;
-  --color-line: #e2dccf;
-  --color-line-strong: #cfc7b6;
-  --color-accent: #1e4d3b;
-  --color-accent-dark: #143628;
-  --color-accent-soft: #e3ece6;
-  --color-marker: #f2df94;
+  /* Light app surfaces */
+  --color-paper: #f6f7f6;
+  --color-paper-dark: #eef1ef;
+  --color-ink: #0e1512;
+  --color-ink-soft: #3b4540;
+  --color-muted: #6b7570;
+  --color-line: #e5e8e6;
+  --color-line-strong: #d3d8d5;
+
+  /* Brand: deep emerald */
+  --color-accent: #0f7a55;
+  --color-accent-dark: #0b5e41;
+  --color-accent-soft: #e8f5ef;
+  --color-glow: #5ee6a8;
+
+  /* Dark marketing surfaces */
+  --color-night: #07110d;
+  --color-night-2: #0e1c16;
+  --color-night-line: #1d2e26;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 8s ease-in-out infinite;
+  --animate-scan: scan 3.2s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes scan {
+    0%,
+    100% {
+      top: 8%;
+    }
+    50% {
+      top: 86%;
+    }
+  }
 }
 
 body {
   @apply bg-paper font-sans text-ink antialiased;
+  font-feature-settings: "ss01", "cv11";
 }
 
-/* Highlighter stroke behind a word, like a marker on paper */
-.marker {
-  background-image: linear-gradient(
-    transparent 58%,
-    var(--color-marker) 58%,
-    var(--color-marker) 92%,
-    transparent 92%
-  );
-  padding: 0 0.1em;
+/* Fine grid used behind the dark hero */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-dots {
+  background-image: radial-gradient(rgb(14 21 18 / 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 ::selection {
-  background: var(--color-marker);
+  background: #c6f2dc;
   color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Briefcase, Code, Globe, Link2, UserRound } from "lucide-react";
 import api from "../../api/axios";
 import { getErrorMessage } from "../../api/errors";
 import { Alert, Button, Card, Input, Textarea } from "../ui";
@@ -9,9 +10,9 @@ import ProjectsEditor from "./ProjectsEditor";
 const MAX_SKILLS = 20;
 const MAX_BIO_LENGTH = 1000;
 const URL_FIELDS = [
-  { name: "portfolioUrl", label: "Portfolio URL" },
-  { name: "linkedinUrl", label: "LinkedIn URL" },
-  { name: "githubUrl", label: "GitHub URL" },
+  { name: "portfolioUrl", label: "Portfolio", icon: Globe, placeholder: "https://yourname.dev" },
+  { name: "linkedinUrl", label: "LinkedIn", icon: Link2, placeholder: "https://linkedin.com/in/yourname" },
+  { name: "githubUrl", label: "GitHub", icon: Code, placeholder: "https://github.com/yourname" },
 ];
 
 // Empty clears the field; anything else must be an http(s) URL
@@ -118,12 +119,13 @@ const ProfileForm = ({ profile, onSaved }) => {
   const bioLength = form.bio.length;
 
   return (
-    <Card title="Your profile" description="Used to write your application emails.">
+    <Card icon={UserRound} title="About you" description="Used to write your application emails.">
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <Input
           id="headline"
           label="Headline"
-          placeholder="e.g. Frontend developer"
+          icon={Briefcase}
+          placeholder="e.g. Frontend developer, React and TypeScript"
           value={form.headline}
           onChange={(event) => setField("headline", event.target.value)}
         />
@@ -138,13 +140,14 @@ const ProfileForm = ({ profile, onSaved }) => {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {URL_FIELDS.map(({ name, label }) => (
+          {URL_FIELDS.map(({ name, label, icon, placeholder }) => (
             <Input
               key={name}
               id={name}
               label={label}
               type="url"
-              placeholder="https://"
+              icon={icon}
+              placeholder={placeholder}
               value={form[name]}
               onChange={(event) => setField(name, event.target.value)}
               error={errors[name]}
@@ -161,6 +164,7 @@ const ProfileForm = ({ profile, onSaved }) => {
             </span>
           }
           rows={5}
+          placeholder="Two or three lines about what you build and what you are looking for."
           value={form.bio}
           onChange={(event) => setField("bio", event.target.value)}
           error={errors.bio}
@@ -176,7 +180,7 @@ const ProfileForm = ({ profile, onSaved }) => {
         {result && <Alert type={result.type}>{result.message}</Alert>}
 
         <div className="flex justify-end">
-          <Button type="submit" loading={saving} loadingText="Saving…">
+          <Button type="submit" variant="accent" loading={saving} loadingText="Saving…">
             Save profile
           </Button>
         </div>
