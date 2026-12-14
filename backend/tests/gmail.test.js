@@ -1,7 +1,5 @@
 const { describe, it, before, after, beforeEach, afterEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
-const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const jwt = require("jsonwebtoken");
@@ -13,7 +11,6 @@ const Application = require("../models/Application");
 const Profile = require("../models/Profile");
 const gmail = require("../services/gmail");
 const tokenCrypto = require("../utils/tokenCrypto");
-const { RESUME_DIR } = require("../config/multer");
 const applicationRoutes = require("../routes/applicationRoutes");
 const { createGmailDraftLimiter, GMAIL_DRAFT_LIMIT_MESSAGE } = require("../middleware/rateLimit");
 const {
@@ -618,11 +615,9 @@ describe("/api/gmail (real app)", () => {
 // ─── Controllers with a fixed user ────────────────────────────
 describe("gmail controllers (models and Google mocked)", () => {
   let server;
-  const resumeName = `test-${crypto.randomBytes(8).toString("hex")}.pdf`;
-  const resumePath = path.join(RESUME_DIR, resumeName);
   const profileWithResume = {
     user: USER._id,
-    resume: { fileName: "Asha Rao Resume.pdf", path: path.join("uploads", "resumes", resumeName) },
+    resume: { fileName: "Asha Rao Resume.pdf", data: RESUME_BYTES },
   };
 
   const storedApplication = (overrides = {}) => ({
@@ -645,8 +640,6 @@ describe("gmail controllers (models and Google mocked)", () => {
   });
 
   before(async () => {
-    fs.writeFileSync(resumePath, RESUME_BYTES);
-
     const testApp = express();
     testApp.use((req, res, next) => {
       req.user = USER;
@@ -661,7 +654,6 @@ describe("gmail controllers (models and Google mocked)", () => {
 
   after(() => {
     server.close();
-    fs.rmSync(resumePath, { force: true });
   });
 
   afterEach(() => mock.restoreAll());
@@ -893,15 +885,15 @@ describe("gmail controllers (models and Google mocked)", () => {
       assert.equal(fetchMock.mock.callCount(), 0);
     });
 
-    it("returns 400 when there is no resume, or the file is gone", async () => {
+    it("returns 400 when there is no resume, or it has no PDF data", async () => {
       mock.method(Application, "findOne", async () => storedApplication());
       mockUserWithToken();
       const { fetchMock } = fakeGoogle({});
       const profiles = [
         null,
         { user: USER._id },
-        { user: USER._id, resume: { fileName: "r.pdf", path: path.join("uploads", "resumes", "missing.pdf") } },
-        { user: USER._id, resume: { fileName: "r.pdf", path: path.join("..", "package.json") } },
+        { user: USER._id, resume: { fileName: "r.pdf" } },
+        { user: USER._id, resume: { fileName: "r.pdf", data: Buffer.alloc(0) } },
       ];
       for (const profile of profiles) {
         mock.method(Profile, "findOne", async () => profile);

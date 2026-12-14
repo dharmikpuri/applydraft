@@ -1,16 +1,23 @@
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { createWorker } = require("tesseract.js");
 
 // The English model (~10 MB) is downloaded once and cached in an app-owned folder
 // (git-ignored), not the shared OS temp dir where another user could plant a file.
-const CACHE_DIR = path.join(__dirname, "..", ".tesseract-cache");
+// On Vercel only /tmp is writable, and each function instance has its own /tmp.
+const CACHE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "tesseract-cache")
+  : path.join(__dirname, "..", ".tesseract-cache");
+
+// Named with require.resolve so Vercel's bundler ships the worker script
+const WORKER_PATH = require.resolve("tesseract.js/src/worker-script/node/index.js");
 
 // A stuck or very slow job is abandoned after this long and the worker replaced
 const OCR_TIMEOUT_MS = 30 * 1000;
 
 // One job runs at a time on the shared worker; at most this many may be running or
-// waiting. Each holds its image (up to 5 MB) in memory, so the queue must be bounded.
+// waiting. Each holds its image (up to 4 MB) in memory, so the queue must be bounded.
 const MAX_PENDING_JOBS = 4;
 
 class OcrBusyError extends Error {
@@ -34,7 +41,7 @@ let pendingJobs = 0;
 const getWorker = () => {
   if (!workerPromise) {
     fs.mkdirSync(CACHE_DIR, { recursive: true, mode: 0o700 });
-    const created = createWorker("eng", undefined, { cachePath: CACHE_DIR }).catch(
+    const created = createWorker("eng", undefined, { cachePath: CACHE_DIR, workerPath: WORKER_PATH }).catch(
       (error) => {
         // Let the next request try again instead of caching the failure
         if (workerPromise === created) workerPromise = null;

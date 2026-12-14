@@ -1,7 +1,4 @@
-const fs = require("fs");
-const path = require("path");
 const Profile = require("../models/Profile");
-const { BACKEND_ROOT, RESUME_DIR } = require("../config/multer");
 
 const MAX_SKILLS = 20;
 const MAX_BIO_LENGTH = 1000;
@@ -12,7 +9,7 @@ const URL_FIELD_LABELS = {
   githubUrl: "GitHub URL",
 };
 
-// Only these fields ever leave the server — never the resume's path on disk
+// Only these fields ever leave the server — never the resume file itself
 const toPublicProfile = (profile) => ({
   id: profile._id,
   user: profile.user,
@@ -48,30 +45,9 @@ const isValidUrl = (value) => {
   }
 };
 
-const resolveResumePath = (relativePath) => path.join(BACKEND_ROOT, relativePath);
-
-// Deletes a file, ignoring "already gone"
-const removeFile = async (absPath) => {
-  try {
-    await fs.promises.unlink(absPath);
-  } catch (error) {
-    if (error.code !== "ENOENT") {
-      console.error("Remove File Error:", error.message);
-    }
-  }
-};
-
-// Reads only the first bytes and checks for the PDF signature "%PDF"
-const hasPdfSignature = async (absPath) => {
-  const handle = await fs.promises.open(absPath, "r");
-  try {
-    const buffer = Buffer.alloc(4);
-    const { bytesRead } = await handle.read(buffer, 0, 4, 0);
-    return bytesRead === 4 && buffer.toString("latin1") === "%PDF";
-  } finally {
-    await handle.close();
-  }
-};
+// Checks the first bytes for the PDF signature "%PDF"
+const hasPdfSignature = (buffer) =>
+  buffer.length >= 4 && buffer.subarray(0, 4).toString("latin1") === "%PDF";
 
 // Returns { error } or { updates } from the request body
 const buildProfileUpdates = (body) => {
@@ -244,8 +220,6 @@ const updateProfile = async (req, res) => {
 
 // ─── POST /api/profile/resume ─────────────────────────────────
 const uploadResume = async (req, res) => {
-  const newFilePath = req.file ? req.file.path : null;
-
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -255,30 +229,26 @@ const uploadResume = async (req, res) => {
     }
 
     // The mimetype comes from the client, so check the file's own signature too
-    if (!(await hasPdfSignature(newFilePath))) {
-      await removeFile(newFilePath);
+    if (!hasPdfSignature(req.file.buffer)) {
       return res.status(400).json({
         success: false,
         message: "Only PDF files are allowed",
       });
     }
 
+    // Replacing the whole sub-document also drops the old PDF
     const resume = {
       fileName: req.file.originalname,
-      path: path.relative(BACKEND_ROOT, newFilePath),
+      data: req.file.buffer,
+      size: req.file.size,
       uploadedAt: new Date(),
     };
 
-    // Returns the profile as it was, so we know which old file to remove
-    const previous = await Profile.findOneAndUpdate(
+    await Profile.updateOne(
       { user: req.user._id },
       { $set: { resume }, $setOnInsert: { user: req.user._id } },
-      { upsert: true, returnDocument: "before", setDefaultsOnInsert: true }
+      { upsert: true, setDefaultsOnInsert: true }
     );
-
-    if (previous && previous.resume && previous.resume.path) {
-      await removeFile(resolveResumePath(previous.resume.path));
-    }
 
     res.status(200).json({
       success: true,
@@ -286,9 +256,6 @@ const uploadResume = async (req, res) => {
       resume: { fileName: resume.fileName, uploadedAt: resume.uploadedAt },
     });
   } catch (error) {
-    // Don't leave an orphaned file behind if the save failed
-    if (newFilePath) await removeFile(newFilePath);
-
     console.error("UploadResume Error:", error.message);
     res.status(500).json({
       success: false,
@@ -300,34 +267,19 @@ const uploadResume = async (req, res) => {
 // ─── GET /api/profile/resume ──────────────────────────────────
 const downloadResume = async (req, res) => {
   try {
-    const profile = await Profile.findOne({ user: req.user._id });
+    const profile = await Profile.findOne({ user: req.user._id }, "+resume.data");
+    const data = profile && profile.resume && profile.resume.data;
 
-    if (!profile || !profile.resume || !profile.resume.path) {
+    if (!data || !data.length) {
       return res.status(404).json({
         success: false,
         message: "No resume uploaded",
       });
     }
 
-    const absPath = resolveResumePath(profile.resume.path);
-
-    // Only ever serve files from the resumes folder
-    if (path.dirname(absPath) !== RESUME_DIR || !fs.existsSync(absPath)) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume file not found",
-      });
-    }
-
-    res.download(absPath, profile.resume.fileName, (error) => {
-      if (error && !res.headersSent) {
-        console.error("DownloadResume Error:", error.message);
-        res.status(500).json({
-          success: false,
-          message: "Server error",
-        });
-      }
-    });
+    res.attachment(profile.resume.fileName || "resume.pdf");
+    res.type("application/pdf");
+    res.send(Buffer.from(data));
   } catch (error) {
     console.error("DownloadResume Error:", error.message);
     res.status(500).json({

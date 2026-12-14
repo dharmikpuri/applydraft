@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const connectDB = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
@@ -11,6 +12,22 @@ const gmailRoutes = require("./routes/gmailRoutes");
 
 const app = express();
 
+// ─── Vercel ───────────────────────────────────────────────────
+// Vercel runs this file as a function (no server.js), so the database is
+// connected on the first request, and the client IP comes from its proxy.
+if (process.env.VERCEL) {
+  app.set("trust proxy", 1);
+  app.use(async (req, res, next) => {
+    try {
+      await connectDB();
+      next();
+    } catch (error) {
+      console.error("MongoDB Error:", error.message);
+      res.status(503).json({ success: false, message: "Database unavailable, please try again" });
+    }
+  });
+}
+
 // ─── Middleware ───────────────────────────────────────────────
 app.use(
   cors({
@@ -19,6 +36,12 @@ app.use(
   })
 );
 app.use(express.json({ limit: "2mb" }));
+
+// API answers are per user, so no proxy or CDN may cache them
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 // ─── Routes ───────────────────────────────────────────────────
 app.get("/", (req, res) => {
